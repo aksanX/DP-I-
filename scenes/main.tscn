@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://bwo34v66u75p0"]
+
+[ext_resource type="PackedScene" uid="uid://b4gycm26y2500" path="res://scenes/track.tscn" id="1_track"]
+[ext_resource type="PackedScene" path="res://scenes/car.tscn" id="2_car"]
+
+[node name="Main" type="Node3D"]
+
+[node name="Track" parent="." instance=ExtResource("1_track")]
+
+[node name="Car" parent="." instance=ExtResource("2_car")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.70710677, 0.70710677, 0, -0.70710677, 0.70710677, 0, 0, 0)

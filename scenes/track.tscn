@@ -9,14 +9,38 @@ size = Vector3(200, 1, 200)
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ground"]
 albedo_color = Color(0.16, 0.18, 0.16, 1)
 
-[node name="Track" type="Node3D"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3fcxh"]
+albedo_color = Color(0.2, 0.2, 0.21960784, 1)
 
-[node name="Ground" type="StaticBody3D" parent="."]
+[sub_resource type="PlaneMesh" id="PlaneMesh_v4ofb"]
+material = SubResource("StandardMaterial3D_3fcxh")
+size = Vector2(8, 200)
+
+[sub_resource type="Environment" id="Environment_3fcxh"]
+background_mode = 1
+background_color = Color(0.039215688, 0.05490196, 0.101960786, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.3529412, 0.41568628, 0.5647059, 1)
+ambient_light_energy = 0.5
+fog_enabled = true
+fog_light_color = Color(0.101960786, 0.13333334, 0.2, 1)
+fog_density = 0.02
+
+[node name="Track" type="Node3D" unique_id=1253200847]
+
+[node name="Ground" type="StaticBody3D" parent="." unique_id=1234274240]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground" unique_id=1385607148]
 shape = SubResource("BoxShape3D_xrivr")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Ground"]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Ground" unique_id=1323649402]
 mesh = SubResource("BoxMesh_ground")
 surface_material_override/0 = SubResource("StandardMaterial3D_ground")
+
+[node name="Road" type="MeshInstance3D" parent="." unique_id=281645738]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
+mesh = SubResource("PlaneMesh_v4ofb")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=519859699]
+environment = SubResource("Environment_3fcxh")

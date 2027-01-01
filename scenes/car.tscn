@@ -1,26 +1,33 @@
 [gd_scene format=3 uid="uid://o8qa166jwnqo"]
 
 [ext_resource type="Script" uid="uid://bu4wq4hdpkka8" path="res://scripts/car.gd" id="1_car"]
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3fcxh"]
-albedo_color = Color(0.91764706, 0, 0.34117648, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_v4ofb"]
-material = SubResource("StandardMaterial3D_3fcxh")
-size = Vector3(1, 0.5, 2)
+[ext_resource type="PackedScene" uid="uid://c8t5chtcsjy51" path="res://assets/sports_car.glb" id="2_qt2eu"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_v4ofb"]
-size = Vector3(1, 0.5, 2)
+size = Vector3(1.5, 1.05, 3.6)
 
 [node name="Car" type="CharacterBody3D" unique_id=1374763336 groups=["player_car"]]
 script = ExtResource("1_car")
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=676828892]
-transform = Transform3D(1, 0, 0, 0, 0.8660254, 0.5, 0, -0.5, 0.8660254, 0, 5, 8)
+transform = Transform3D(1, 0, 0, 0, 0.9848077, 0.17364818, 0, -0.17364818, 0.9848077, 0, 1.5, 4.2)
 current = true
 
-[node name="Body" type="MeshInstance3D" parent="." unique_id=288939072]
-mesh = SubResource("BoxMesh_v4ofb")
-
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=67926791]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
 shape = SubResource("BoxShape3D_v4ofb")
+
+[node name="Model" parent="." unique_id=735183357 instance=ExtResource("2_qt2eu")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, -0.08, 0)
+
+[node name="Headlights" type="SpotLight3D" parent="." unique_id=696678638]
+transform = Transform3D(1, 0, 0, 0, 0.9961947, 0.08715574, 0, -0.08715574, 0.9961947, 0, 0.25, -1.9)
+light_color = Color(1, 0.9490196, 0.8, 1)
+light_energy = 20.0
+spot_range = 40.0
+spot_angle = 35.0
+
+[node name="TailLights" type="OmniLight3D" parent="." unique_id=561987293]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 2.1)
+light_color = Color(1, 0, 0, 1)
+omni_range = 3.0

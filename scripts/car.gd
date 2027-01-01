@@ -6,7 +6,7 @@ func _process(delta: float) -> void:
 	print(position)
 	if Input.is_action_pressed("accelerate"):
 		position.z -= speed * delta
-	if Input.is_action_pressed("brake"):
+	if Input.is_action_pressed("reverse"):
 		position.z += speed * delta
 	if Input.is_action_pressed("steer_left"):
 		position.x -= speed * delta

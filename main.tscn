@@ -1,0 +1,30 @@
+[gd_scene format=3 uid="uid://bwo34v66u75p0"]
+
+[ext_resource type="Script" uid="uid://bu4wq4hdpkka8" path="res://car.gd" id="1_ig7tw"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_6d68u"]
+size = Vector2(20, 20)
+
+[sub_resource type="BoxMesh" id="BoxMesh_mklc8"]
+size = Vector3(1, 0.5, 2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7dm0k"]
+albedo_color = Color(0.9169589, 0, 0.34215295, 1)
+
+[node name="Main" type="Node3D" unique_id=330428949]
+
+[node name="Ground" type="MeshInstance3D" parent="." unique_id=22810067]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000436306, -0.0028101802, 0.000116825104)
+mesh = SubResource("PlaneMesh_6d68u")
+
+[node name="Car" type="MeshInstance3D" parent="." unique_id=725113534]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+mesh = SubResource("BoxMesh_mklc8")
+surface_material_override/0 = SubResource("StandardMaterial3D_7dm0k")
+script = ExtResource("1_ig7tw")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=115443353]
+transform = Transform3D(1, 0, 0, 0, 0.70710677, 0.70710677, 0, -0.70710677, 0.70710677, 0, 0, 0)
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=1879583537]
+transform = Transform3D(1, 0, 0, 0, 0.8660254, 0.5, 0, -0.5, 0.8660254, 0, 5, 8)

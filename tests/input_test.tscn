@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://bvk3wigdlw0go"]
+
+[ext_resource type="Script" uid="uid://df23wluclyfxj" path="res://tests/input_test.gd" id="1_02wmj"]
+
+[node name="InputTest" type="Label" unique_id=65594691]
+offset_right = 40.0
+offset_bottom = 23.0
+script = ExtResource("1_02wmj")

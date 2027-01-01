@@ -19,3 +19,15 @@ shape = SubResource("BoxShape3D_v4ofb")
 
 [node name="Model" parent="." unique_id=735183357 instance=ExtResource("2_qt2eu")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, -0.08, 0)
+
+[node name="Headlights" type="SpotLight3D" parent="." unique_id=696678638]
+transform = Transform3D(1, 0, 0, 0, 0.9961947, 0.08715574, 0, -0.08715574, 0.9961947, 0, 0.25, -1.9)
+light_color = Color(1, 0.9490196, 0.8, 1)
+light_energy = 20.0
+spot_range = 40.0
+spot_angle = 35.0
+
+[node name="TailLights" type="OmniLight3D" parent="." unique_id=561987293]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 2.1)
+light_color = Color(1, 0, 0, 1)
+omni_range = 3.0

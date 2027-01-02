@@ -4,13 +4,15 @@ extends Node3D
 signal race_started
 signal race_finished(place: int, seconds: float)
 signal time_is_up
+signal race_over   # the end screen appears. Everything else on the screen hides.
 
 const Tools = preload("res://scripts/build_tools.gd")
 const RACE_TIME := 60.0          # seconds you have to reach the finish line
 const FINISH_DISTANCE := 2700.0  # metres from the start to the finish
+const END_SCREEN = preload("res://scenes/end_screen.tscn")
 const ROCKET_WINDOW := 0.6       # press gas this many seconds before GO for a perfect start
 
-enum State { COUNTDOWN, RACING, FINISHED, TIME_UP }
+enum State { COUNTDOWN, RACING, FINISHED, TIME_UP, WRECKED }
 
 @export var player: CharacterBody3D
 
@@ -18,8 +20,7 @@ var state := State.COUNTDOWN
 var countdown := 3.99
 var time_left := RACE_TIME
 var start_z := 0.0
-var result_time := 0.0      # seconds the result has been on the screen
-var button_ready := false   # after the race: the ESP32 button was let go, so the next press counts
+var top_speed := 0.0        # the fastest the player drove, in metres per second
 var gas_time := 99.0   # seconds since the gas was pressed down
 var bots: Array[Node] = []
 var finished_bots: Array[Node] = []
@@ -54,26 +55,11 @@ func _physics_process(delta: float) -> void:
 				start_race()
 		State.RACING:
 			time_left = maxf(time_left - delta, 0.0)
+			top_speed = maxf(top_speed, player.speed)
 			if time_left < RACE_TIME - 1.0:
 				big_label.text = ""   # hide "GO!" after one second
 			check_finish()
-		_:
-			# The ESP32 button starts the race again, like R. It is also the gas,
-			# so wait until the player has seen the result and let go of the button.
-			result_time += delta
-			if InputManager.connected and result_time > 2.0:
-				if InputManager.button == 0:
-					button_ready = true
-				elif button_ready:
-					button_ready = false
-					get_tree().reload_current_scene()
 	show_numbers()
-
-
-func _unhandled_key_input(event: InputEvent) -> void:
-	# R starts the race again when it is over
-	if state >= State.FINISHED and event.is_pressed() and event.physical_keycode == KEY_R:
-		get_tree().reload_current_scene()
 
 
 func start_race() -> void:
@@ -84,14 +70,32 @@ func start_race() -> void:
 	if gas_time > 0.0 and gas_time < ROCKET_WINDOW:
 		player.rocket = player.ROCKET_SECONDS
 		player.message.emit("PERFECT START!")
+	# When the health is gone, the race is over too
+	var health := get_parent().get_node_or_null("CarHealth")
+	if health:
+		health.use_end_screen = true
+		GameState.car_destroyed.connect(car_wrecked)
 	race_started.emit()
+
+
+func car_wrecked() -> void:
+	if state != State.RACING:
+		return
+	state = State.WRECKED
+	player.can_drive = false
+	await get_tree().create_timer(1.2).timeout   # first the car rolls for a moment
+	end_race(State.WRECKED, "CAR WRECKED", "%d m left to the finish" % metres_to_finish())
+
+
+func metres_to_finish() -> int:
+	return maxi(int(FINISH_DISTANCE - distance_of(player)), 0)
 
 
 func check_finish() -> void:
 	# The player is checked first, so a bot just behind us cannot steal the place
 	if distance_of(player) >= FINISH_DISTANCE:
 		var place := player_place()
-		end_race(State.FINISHED, "YOU WIN!" if place == 1 else "FINISHED %s" % place_name(place), "Time: %.1f s" % (RACE_TIME - time_left))
+		end_race(State.FINISHED, "YOU WIN" if place == 1 else "FINISHED %s" % place_name(place), "Time: %.1f s" % (RACE_TIME - time_left))
 		race_finished.emit(place, RACE_TIME - time_left)
 		return
 
@@ -109,8 +113,32 @@ func end_race(new_state: State, title: String, details: String) -> void:
 	player.can_drive = false   # the car brakes by itself
 	for bot in bots:
 		bot.can_drive = false
-	big_label.text = title
-	small_label.text = details + "\n" + ("Press the button" if InputManager.connected else "Press R") + " to race again"
+	show_end_screen(title, details)
+
+
+# The result in the same style as the opening screen (end_screen.gd)
+func show_end_screen(title: String, details: String) -> void:
+	$Screen.hide()
+	# No more zombies now: the car just rolls out
+	var zombies := get_parent().get_node_or_null("ZombieSpawner")
+	if zombies:
+		zombies.queue_free()
+	var health := get_parent().get_node_or_null("CarHealth")
+	if health:
+		health.hide()
+	race_over.emit()
+
+	var end: CanvasLayer = END_SCREEN.instantiate()
+	end.player = player
+	end.result = title.to_upper()
+	end.info = "%s RACE" % GameState.difficulty.to_upper()
+	end.numbers = [
+		["POSITION", ("%s OF %d" % [place_name(player_place()), bots.size() + 1]).to_upper()],
+		["TIME", details.trim_prefix("Time: ").to_upper()] if state == State.FINISHED else ["METRES LEFT", str(details.to_int())],
+		["TOP SPEED", "%d KM/H" % roundi(top_speed * 3.6)],
+		["ZOMBIES HIT", str(GameState.zombies_hit)],
+	]
+	add_child(end)
 
 
 func distance_of(car: Node3D) -> float:

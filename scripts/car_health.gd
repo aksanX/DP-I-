@@ -6,6 +6,7 @@ extends CanvasLayer
 const MENU_SCENE := "res://scenes/menu.tscn"
 
 var player: Node3D
+var use_end_screen := false   # race.gd turns this on: then the race shows its own end screen (end_screen.gd)
 var start_position := Vector3.ZERO
 var edge_damage := 0.0   # the damage the screen edges show: follows the real damage smoothly
 
@@ -37,6 +38,8 @@ func _process(delta: float) -> void:
 
 
 func _on_car_destroyed() -> void:
+	if use_end_screen:
+		return
 	if player and "can_drive" in player:
 		player.can_drive = false   # the engine is dead: the car rolls to a stop
 	await get_tree().create_timer(1.2).timeout

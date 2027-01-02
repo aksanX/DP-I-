@@ -38,11 +38,12 @@ func add_mist() -> void:
 	mist.mesh = QuadMesh.new()
 	mist.mesh.size = Vector2(12.0, 1.8)
 	mist.mesh.material = material
-	mist.amount = int(Tools.ROAD_LENGTH * 0.3)
+	mist.amount = int(Tools.PIECE_LENGTH * 0.2)
+	mist.local_coords = true      # the mist moves together with its road piece
 	mist.lifetime = 14.0
 	mist.preprocess = 14.0        # the mist is already there when the game starts
 	mist.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	mist.emission_box_extents = Vector3(14.0, 0.3, Tools.ROAD_LENGTH / 2.0)
+	mist.emission_box_extents = Vector3(18.0, 0.3, Tools.PIECE_LENGTH / 2.0)
 	mist.position.y = 0.6
 	mist.direction = Vector3.RIGHT
 	mist.spread = 30.0

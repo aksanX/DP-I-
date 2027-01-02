@@ -3,15 +3,15 @@ extends Node3D
 # Steel guard rails, street lamps and dry grass beside the road
 
 const Tools = preload("res://scripts/build_tools.gd")
-const LAMP_GAP := 40.0       # metres between street lamps
-const GRASS_PER_METRE := 20  # tufts of grass for each metre of road
+const LAMP_GAP := 50.0       # metres between street lamps
+const GRASS_PER_METRE := 12  # tufts of grass for each metre of road
 
 var random := RandomNumberGenerator.new()
 var broken_lamp: SpotLight3D
 
 
 func _ready() -> void:
-	random.seed = 29   # same seed = same road every time
+	random.seed = 29 + Tools.piece_number(self)   # same seed = same road every time
 	add_guard_rails()
 	add_street_lamps()
 	add_grass()
@@ -47,12 +47,12 @@ func add_guard_rails() -> void:
 	var posts: Array[Transform3D] = []
 	var reflectors: Array[Transform3D] = []
 	for side in [-1.0, 1.0]:
-		var half := Tools.ROAD_LENGTH / 2.0
+		var half := Tools.PIECE_LENGTH / 2.0
 		var tool := SurfaceTool.new()
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for i in wave.size() - 1:
-			var a := Vector3(side * (4.16 - wave[i].x), wave[i].y, 0)
-			var b := Vector3(side * (4.16 - wave[i + 1].x), wave[i + 1].y, 0)
+			var a := Vector3(side * (Tools.HALF_WIDTH + 0.16 - wave[i].x), wave[i].y, 0)
+			var b := Vector3(side * (Tools.HALF_WIDTH + 0.16 - wave[i + 1].x), wave[i + 1].y, 0)
 			var near := Vector3(0, 0, half)
 			for corner: Vector3 in [a + near, b + near, b - near, a + near, b - near, a - near]:
 				tool.add_vertex(corner)
@@ -62,10 +62,10 @@ func add_guard_rails() -> void:
 		rail.mesh = tool.commit()
 		add_child(rail)
 
-		for z in Tools.positions_along_road(4.0):
-			posts.append(Transform3D(Basis(), Vector3(side * 4.23, 0.36, z)))
-		for z in Tools.positions_along_road(12.0):
-			reflectors.append(Transform3D(Basis(), Vector3(side * 4.14, 0.585, z)))
+		for z in Tools.positions_in_piece(4.0):
+			posts.append(Transform3D(Basis(), Vector3(side * (Tools.HALF_WIDTH + 0.23), 0.36, z)))
+		for z in Tools.positions_in_piece(10.0):
+			reflectors.append(Transform3D(Basis(), Vector3(side * (Tools.HALF_WIDTH + 0.14), 0.585, z)))
 	Tools.add_copies(self, post, posts)
 	Tools.add_copies(self, reflector, reflectors)
 
@@ -80,25 +80,26 @@ func add_street_lamps() -> void:
 	glass.emission_energy_multiplier = 5.0
 
 	var count := 0
-	for z in Tools.positions_along_road(LAMP_GAP):
+	var side := 1.0
+	for z in Tools.positions_in_piece(LAMP_GAP):
 		var pole := MeshInstance3D.new()
 		pole.mesh = CylinderMesh.new()
 		pole.mesh.top_radius = 0.06
 		pole.mesh.bottom_radius = 0.11
-		pole.mesh.height = 8.0
+		pole.mesh.height = 9.0
 		pole.mesh.material = steel
-		pole.position = Vector3(5.2, 4.0, z)
+		pole.position = Vector3(side * (Tools.HALF_WIDTH + 1.2), 4.5, z)
 		add_child(pole)
-		var arm := Tools.add_box(self, Vector3(2.4, 0.07, 0.07), Vector3(4.05, 8.15, z), steel)
-		arm.rotation.z = -0.13
-		Tools.add_box(self, Vector3(0.75, 0.1, 0.28), Vector3(2.6, 8.3, z), steel)
+		var arm := Tools.add_box(self, Vector3(3.6, 0.07, 0.07), Vector3(side * (Tools.HALF_WIDTH - 0.55), 9.2, z), steel)
+		arm.rotation.z = -0.13 * side
+		Tools.add_box(self, Vector3(0.75, 0.1, 0.28), Vector3(side * (Tools.HALF_WIDTH - 2.6), 9.45, z), steel)
 
 		var light := SpotLight3D.new()
-		light.position = Vector3(2.6, 8.2, z)
+		light.position = Vector3(side * (Tools.HALF_WIDTH - 2.6), 9.35, z)
 		light.rotation_degrees.x = -90   # point down
 		light.light_color = Color(1.0, 0.74, 0.46)
-		light.light_energy = 22.0
-		light.spot_range = 17.0
+		light.light_energy = 34.0
+		light.spot_range = 20.0
 		light.spot_angle = 62.0
 		light.spot_angle_attenuation = 0.7
 		light.shadow_enabled = true
@@ -108,9 +109,10 @@ func add_street_lamps() -> void:
 		add_child(light)
 		var bulb := Tools.add_box(light, Vector3(0.5, 0.2, 0.03), Vector3(0, 0, 0), glass)
 		bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if count == 1:
+		if count == 1 and Tools.piece_number(self) == 1:
 			broken_lamp = light
 		count += 1
+		side = -side   # the next lamp stands on the other side
 
 
 func add_grass() -> void:
@@ -135,10 +137,10 @@ func add_grass() -> void:
 	var tuft := tool.commit()
 
 	var places: Array[Transform3D] = []
-	for i in int(Tools.ROAD_LENGTH * GRASS_PER_METRE):
+	for i in int(Tools.PIECE_LENGTH * GRASS_PER_METRE):
 		var side := 1.0 if random.randf() < 0.5 else -1.0
-		var x := 4.7 + 9.0 * pow(random.randf(), 1.6)   # more grass close to the road
-		var z := random.randf_range(-0.5, 0.5) * Tools.ROAD_LENGTH
+		var x := Tools.HALF_WIDTH + 0.7 + 9.0 * pow(random.randf(), 1.6)   # more grass close to the road
+		var z := random.randf_range(-0.5, 0.5) * Tools.PIECE_LENGTH
 		var turn := Basis(Vector3.UP, random.randf_range(0.0, TAU)).scaled(Vector3.ONE * random.randf_range(0.5, 1.3))
 		places.append(Transform3D(turn, Vector3(side * x, 0.0, z)))
 	Tools.add_copies(self, tuft, places)

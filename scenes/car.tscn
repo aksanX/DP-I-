@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://bu4wq4hdpkka8" path="res://scripts/car.gd" id="1_car"]
 [ext_resource type="PackedScene" uid="uid://c8t5chtcsjy51" path="res://assets/sports_car.glb" id="2_qt2eu"]
 [ext_resource type="Script" uid="uid://1yfkk3wfc5so" path="res://scripts/car_neon.gd" id="3_neon"]
+[ext_resource type="Script" path="res://scripts/car_camera.gd" id="4_camera"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_v4ofb"]
 size = Vector3(1.5, 1.05, 3.6)
@@ -14,6 +15,7 @@ script = ExtResource("1_car")
 transform = Transform3D(1, 0, 0, 0, 0.989776, 0.142629, 0, -0.142629, 0.989776, 0, 1.2, 4.1)
 current = true
 fov = 42.0
+script = ExtResource("4_camera")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=67926791]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)

@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/scenery.gd" id="1_scenery"]
+[ext_resource type="Script" path="res://scripts/buildings.gd" id="2_buildings"]
+[ext_resource type="Script" path="res://scripts/trees.gd" id="3_trees"]
+[ext_resource type="Script" path="res://scripts/roadside.gd" id="4_roadside"]
+[ext_resource type="Script" path="res://scripts/horror.gd" id="5_horror"]
+
+[node name="RoadPiece" type="Node3D"]
+
+[node name="Scenery" type="Node3D" parent="."]
+script = ExtResource("1_scenery")
+
+[node name="Buildings" type="Node3D" parent="."]
+script = ExtResource("2_buildings")
+
+[node name="Trees" type="Node3D" parent="."]
+script = ExtResource("3_trees")
+
+[node name="Roadside" type="Node3D" parent="."]
+script = ExtResource("4_roadside")
+
+[node name="Horror" type="Node3D" parent="."]
+script = ExtResource("5_horror")

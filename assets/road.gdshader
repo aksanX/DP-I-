@@ -5,6 +5,7 @@ uniform sampler2D asphalt_color : source_color, repeat_enable, filter_linear_mip
 uniform sampler2D asphalt_normal : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D asphalt_rough : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D patches : repeat_enable, filter_linear_mipmap;   // soft noise
+uniform float lane_width = 4.0;
 uniform float wetness : hint_range(0.0, 1.0) = 0.7;
 
 varying vec3 place;   // position in the world, in metres
@@ -29,7 +30,8 @@ void fragment() {
 	// Large light and dark areas, so the photo does not look repeated
 	color *= mix(0.45, 0.85, big);
 	// Tyres make two darker tracks in each lane
-	float tracks = exp(-pow((abs(abs(place.x) - 1.85) - 0.75) / 0.28, 2.0));
+	float in_lane = mod(place.x + lane_width * 1.5, lane_width) - lane_width * 0.5;   // 0 = middle of the lane
+	float tracks = exp(-pow((abs(in_lane) - 0.75) / 0.28, 2.0));
 	color *= 1.0 - 0.22 * tracks;
 
 	// Old skid marks: pairs of dark tyre lines that come and go
@@ -37,9 +39,9 @@ void fragment() {
 	float skid = line(abs(abs(bend - 1.6) - 0.7), 0.09) * smoothstep(0.55, 0.68, texture(patches, vec2(0.7, place.z / 140.0)).r);
 	color *= 1.0 - 0.55 * skid * (0.6 + 0.4 * small);
 
-	// Worn paint: two edge lines and a dashed middle line
-	float edge = line(abs(abs(place.x) - 3.6), 0.07);
-	float dash = line(abs(place.x), 0.065) * step(fract(place.z / 9.0), 0.4);
+	// Worn paint: two edge lines, and dashed lines between the lanes
+	float edge = line(abs(abs(place.x) - lane_width * 1.5 - 0.3), 0.08);
+	float dash = line(abs(abs(place.x) - lane_width * 0.5), 0.07) * step(fract(place.z / 12.0), 0.35);
 	float worn = smoothstep(0.25, 0.55, small * 0.6 + color.g * 1.6 + 0.12);
 	float paint = max(edge, dash) * worn * 0.8;
 	color = mix(color, vec3(0.5, 0.49, 0.45), paint);

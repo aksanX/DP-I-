@@ -1,17 +1,51 @@
 extends Object
-# Small helper functions shared by scenery.gd, buildings.gd, trees.gd and horror.gd
+# Sizes and small helper functions shared by the other scripts
 
-const ROAD_LENGTH := 200.0   # change this one number if the road gets longer
+const PIECE_LENGTH := 200.0      # the roadside is built in pieces of this length
+const HALF_WIDTH := 7.0          # middle of the road to the guard rail: 3 lanes of 4 m + edges
+const LANES: Array[float] = [-4.0, 0.0, 4.0]   # middle of each lane
 
 
-# Gives evenly spaced z positions from one end of the road to the other
-static func positions_along_road(gap: float) -> Array[float]:
+# Gives evenly spaced z positions from one end of a road piece to the other
+static func positions_in_piece(gap: float) -> Array[float]:
 	var list: Array[float] = []
-	var z := -ROAD_LENGTH / 2.0 + gap / 2.0
-	while z < ROAD_LENGTH / 2.0:
+	var z := -PIECE_LENGTH / 2.0 + gap / 2.0
+	while z < PIECE_LENGTH / 2.0:
 		list.append(z)
 		z += gap
 	return list
+
+
+# How hard the engine pushes. Strong at low speed, weaker near the top speed, like a real car.
+static func engine_push(speed: float, top_speed: float) -> float:
+	return 12.0 * maxf(1.0 - pow(speed / (top_speed * 1.1), 2.0), 0.08)
+
+
+# Each road piece has its own number, so the pieces do not all look the same
+static func piece_number(node: Node) -> int:
+	return node.get_parent().get_meta("number", 0)
+
+
+# Gives the sports car a new colour and makes its tail lights glow
+static func paint_car(model: Node3D, color: Color, light_layers: int) -> void:
+	# Only the body gets the colour. Glass, tyres and lights stay the same.
+	var body: MeshInstance3D = model.find_child("Body_Azura_Body*", true, false)
+	var paint: StandardMaterial3D = body.get_active_material(0).duplicate()
+	paint.albedo_color = color
+	paint.metallic = 0.35
+	paint.roughness = 0.35
+	paint.clearcoat_enabled = true   # shiny top layer, like real car paint
+	body.set_surface_override_material(0, paint)
+
+	var tail_glass: MeshInstance3D = model.find_child("Glass_Azura_Glass_Red*", true, false)
+	var glow: StandardMaterial3D = tail_glass.get_active_material(0).duplicate()
+	glow.emission_enabled = true
+	glow.emission = Color(1.0, 0.0, 0.0)
+	glow.emission_energy_multiplier = 0.8
+	tail_glass.set_surface_override_material(0, glow)
+
+	for part in model.find_children("*", "MeshInstance3D", true, false):
+		part.layers = light_layers
 
 
 static func make_material(color: Color) -> StandardMaterial3D:

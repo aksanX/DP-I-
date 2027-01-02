@@ -2,13 +2,27 @@
 
 [ext_resource type="PackedScene" uid="uid://b4gycm26y2500" path="res://scenes/track.tscn" id="1_track"]
 [ext_resource type="PackedScene" path="res://scenes/car.tscn" id="2_car"]
+[ext_resource type="PackedScene" path="res://scenes/bot_car.tscn" id="3_bot"]
+[ext_resource type="Script" path="res://scripts/race.gd" id="4_race"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="5_hud"]
+[ext_resource type="Script" path="res://scripts/smooth.gd" id="6_smooth"]
+
+[sub_resource type="LabelSettings" id="LabelSettings_big"]
+font_size = 96
+outline_size = 14
+outline_color = Color(0, 0, 0, 0.7)
+
+[sub_resource type="LabelSettings" id="LabelSettings_small"]
+font_size = 34
+outline_size = 8
+outline_color = Color(0, 0, 0, 0.7)
 
 [node name="Main" type="Node3D"]
 
 [node name="Track" parent="." instance=ExtResource("1_track")]
 
 [node name="Car" parent="." instance=ExtResource("2_car")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 0.25, 0)
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
 transform = Transform3D(-0.819152, 0.353129, -0.451984, 0.000000, 0.788011, 0.615661, 0.573576, 0.504320, -0.645501, 0, 0, 0)
@@ -16,3 +30,76 @@ light_color = Color(0.68, 0.76, 0.9, 1)
 light_energy = 0.5
 shadow_enabled = true
 directional_shadow_max_distance = 60.0
+
+[node name="Bot1" parent="." instance=ExtResource("3_bot")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.8, 0.25, 0)
+racer_name = "Black"
+paint_color = Color(0.035, 0.04, 0.05, 1)
+top_speed = 55.9
+style = 1
+lane = 2
+
+[node name="Bot2" parent="." instance=ExtResource("3_bot")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0.25, 0)
+racer_name = "Silver"
+paint_color = Color(0.55, 0.56, 0.58, 1)
+top_speed = 56.2
+style = 0
+lane = 1
+
+[node name="Bot3" parent="." instance=ExtResource("3_bot")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.8, 0.25, 0)
+racer_name = "Blue"
+paint_color = Color(0.02, 0.07, 0.22, 1)
+top_speed = 55.5
+style = 2
+lane = 0
+
+[node name="Race" type="Node3D" parent="." node_paths=PackedStringArray("player")]
+script = ExtResource("4_race")
+player = NodePath("../Car")
+
+[node name="Screen" type="CanvasLayer" parent="Race"]
+
+[node name="Timer" type="Label" parent="Race/Screen"]
+anchor_left = 0.5
+anchor_top = 0
+anchor_right = 0.5
+anchor_bottom = 0
+offset_left = -100
+offset_top = 16
+offset_right = 100
+offset_bottom = 66
+label_settings = SubResource("LabelSettings_small")
+horizontal_alignment = 1
+
+[node name="Big" type="Label" parent="Race/Screen"]
+anchor_left = 0
+anchor_top = 0.16
+anchor_right = 1
+anchor_bottom = 0.16
+offset_left = 0
+offset_top = 0
+offset_right = 0
+offset_bottom = 130
+label_settings = SubResource("LabelSettings_big")
+horizontal_alignment = 1
+
+[node name="Small" type="Label" parent="Race/Screen"]
+anchor_left = 0
+anchor_top = 0.38
+anchor_right = 1
+anchor_bottom = 0.38
+offset_left = 0
+offset_top = 0
+offset_right = 0
+offset_bottom = 110
+label_settings = SubResource("LabelSettings_small")
+horizontal_alignment = 1
+
+[node name="HUD" parent="." node_paths=PackedStringArray("race", "player") instance=ExtResource("5_hud")]
+race = NodePath("../Race")
+player = NodePath("../Car")
+
+[node name="Smooth" type="CanvasLayer" parent="."]
+script = ExtResource("6_smooth")

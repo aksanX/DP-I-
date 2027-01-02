@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/bot_car.gd" id="1_bot"]
+[ext_resource type="PackedScene" uid="uid://c8t5chtcsjy51" path="res://assets/sports_car.glb" id="2_model"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_bot"]
+size = Vector3(1.5, 1.05, 3.6)
+
+[node name="BotCar" type="CharacterBody3D"]
+script = ExtResource("1_bot")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+shape = SubResource("BoxShape3D_bot")
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, -0.08, 0)
+
+[node name="Headlights" type="SpotLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.9961947, 0.08715574, 0, -0.08715574, 0.9961947, 0, 0.25, -1.9)
+light_color = Color(1, 0.9490196, 0.8, 1)
+light_energy = 20.0
+spot_range = 30.0
+spot_angle = 32.0
+distance_fade_enabled = true
+distance_fade_begin = 120.0
+
+[node name="TailLights" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 2.3)
+light_color = Color(1, 0, 0, 1)
+light_energy = 0.8
+light_specular = 0.2
+omni_range = 3.5
+distance_fade_enabled = true
+distance_fade_begin = 80.0

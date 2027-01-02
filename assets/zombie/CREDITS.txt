@@ -1,0 +1,8 @@
+Zombie body model (zombie_body.glb)
+"Cesium Man" by Cesium, from the Khronos glTF Sample Assets
+https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CesiumMan
+Licence: CC Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/)
+Changes: the original texture (with the Cesium logo) was removed. The zombie skin, clothes and
+blood are painted by our own shader (zombie_skin.gdshader), and the head is replaced in code.
+
+Zombie skin shader (zombie_skin.gdshader), zombie scene and script: made by Team 04.

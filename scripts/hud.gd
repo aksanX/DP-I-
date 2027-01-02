@@ -17,6 +17,7 @@ var list_time := 0.0
 @onready var gas: Control = $Gas
 @onready var brake: Control = $Brake
 @onready var nitro: Control = $Nitro
+@onready var drift: Control = $Drift
 @onready var pause_button: Control = $Pause
 @onready var camera_button: Control = $Camera
 @onready var lights_button: Control = $Lights
@@ -63,6 +64,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	player.nitro_button = nitro.held
+	player.drift_button = drift.held
 
 	# The buttons glow with the real input, so they also react to the keyboard and the ESP32
 	left.amount = maxf(InputManager.steer, 0.0)
@@ -71,6 +73,7 @@ func _process(delta: float) -> void:
 	brake.amount = maxf(InputManager.brake, maxf(-InputManager.throttle, 0.0))
 	nitro.amount = 1.0 if player.boosting else 0.0
 	nitro.fill = player.nitro
+	drift.amount = player.drift
 	lights_button.amount = 0.6 if player.get_node("Headlights").visible else 0.0
 
 	gauge.kmh = absf(player.speed) * 3.6

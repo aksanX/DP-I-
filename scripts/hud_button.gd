@@ -3,7 +3,7 @@ extends Control
 
 signal pressed
 
-enum Icon { LEFT, RIGHT, GAS, BRAKE, NITRO, PAUSE, CAMERA, LIGHTS }
+enum Icon { LEFT, RIGHT, GAS, BRAKE, NITRO, PAUSE, CAMERA, LIGHTS, DRIFT }
 
 @export var icon := Icon.GAS
 @export var action := ""      # input action to hold down, for example "accelerate"
@@ -80,6 +80,13 @@ func _draw() -> void:
 			draw_line(middle + Vector2(s * 0.1, -s * 0.75), middle + Vector2(s * 0.1, s * 0.75), line, 3.0, true)
 			for y in [-0.5, 0.0, 0.5]:
 				draw_line(middle + Vector2(-s * 0.2, y * s), middle + Vector2(-s * 1.1, y * s + 2.0), line, 2.5, true)
+		Icon.DRIFT:   # two curved tyre marks
+			for x in [-0.55, 0.35]:
+				var marks := PackedVector2Array()
+				for i in 9:
+					var y := lerpf(1.0, -1.0, i / 8.0)
+					marks.append(middle + Vector2(x + sin(y * 2.6) * 0.38 + 0.1, y) * s)
+				draw_polyline(marks, line, 5.0, true)
 		Icon.NITRO:
 			var bolt := [Vector2(0.25, -1.1), Vector2(-0.6, 0.15), Vector2(-0.05, 0.15), Vector2(-0.25, 1.1), Vector2(0.6, -0.2), Vector2(0.05, -0.2)]
 			var points := PackedVector2Array()

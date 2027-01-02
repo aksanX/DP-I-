@@ -1,0 +1,54 @@
+shader_type spatial;
+// Real asphalt photo + wet patches + worn paint lines
+
+uniform sampler2D asphalt_color : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D asphalt_normal : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D asphalt_rough : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D patches : repeat_enable, filter_linear_mipmap;   // soft noise
+uniform float wetness : hint_range(0.0, 1.0) = 0.7;
+
+varying vec3 place;   // position in the world, in metres
+
+void vertex() {
+	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+// 1 inside a line, 0 outside, with soft edges
+float line(float distance_to_middle, float half_width) {
+	float blur = fwidth(distance_to_middle) + 0.005;
+	return 1.0 - smoothstep(half_width - blur, half_width + blur, distance_to_middle);
+}
+
+void fragment() {
+	vec2 uv = place.xz / 4.0;   // one photo covers 4 x 4 metres
+	vec3 color = texture(asphalt_color, uv).rgb;
+	float grain = texture(asphalt_rough, uv).r;
+	float big = texture(patches, place.xz / 37.0).r;
+	float small = texture(patches, place.xz / 5.3).r;
+
+	// Large light and dark areas, so the photo does not look repeated
+	color *= mix(0.45, 0.85, big);
+	// Tyres make two darker tracks in each lane
+	float tracks = exp(-pow((abs(abs(place.x) - 1.85) - 0.75) / 0.28, 2.0));
+	color *= 1.0 - 0.22 * tracks;
+
+	// Old skid marks: pairs of dark tyre lines that come and go
+	float bend = place.x + (texture(patches, vec2(0.3, place.z / 90.0)).r - 0.5) * 3.0;
+	float skid = line(abs(abs(bend - 1.6) - 0.7), 0.09) * smoothstep(0.55, 0.68, texture(patches, vec2(0.7, place.z / 140.0)).r);
+	color *= 1.0 - 0.55 * skid * (0.6 + 0.4 * small);
+
+	// Worn paint: two edge lines and a dashed middle line
+	float edge = line(abs(abs(place.x) - 3.6), 0.07);
+	float dash = line(abs(place.x), 0.065) * step(fract(place.z / 9.0), 0.4);
+	float worn = smoothstep(0.25, 0.55, small * 0.6 + color.g * 1.6 + 0.12);
+	float paint = max(edge, dash) * worn * 0.8;
+	color = mix(color, vec3(0.5, 0.49, 0.45), paint);
+
+	// Wet patches are darker and shiny
+	float wet = smoothstep(0.42, 0.62, big * 0.65 + small * 0.35) * wetness;
+	ALBEDO = color * mix(1.0, 0.6, wet);
+	ROUGHNESS = mix(clamp(grain * 0.85, 0.5, 1.0), 0.16, wet);
+	NORMAL_MAP = texture(asphalt_normal, uv).rgb;
+	NORMAL_MAP_DEPTH = mix(1.0, 0.15, wet);
+	SPECULAR = 0.5;
+}

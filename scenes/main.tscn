@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/race.gd" id="4_race"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="5_hud"]
 [ext_resource type="Script" path="res://scripts/smooth.gd" id="6_smooth"]
+[ext_resource type="PackedScene" path="res://scenes/zombie_spawner.tscn" id="7_zombies"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_big"]
 font_size = 96
@@ -103,3 +104,5 @@ player = NodePath("../Car")
 
 [node name="Smooth" type="CanvasLayer" parent="."]
 script = ExtResource("6_smooth")
+
+[node name="ZombieSpawner" parent="." instance=ExtResource("7_zombies")]

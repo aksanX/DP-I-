@@ -58,7 +58,7 @@ func _draw() -> void:
 	# Shake everything a little right after a hit
 	draw_set_transform(Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * shake * 5.0)
 	draw_style_box(panel, Rect2(Vector2.ZERO, size))
-	draw_string(font, Vector2(12, 20), "CAR HEALTH", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.7))
+	draw_string(font, Vector2(12, 20), "CAR HEALTH", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 1, 1, 0.7))
 	draw_string(font, Vector2(size.x - 92, 22), "%d%%" % roundi(shown), HORIZONTAL_ALIGNMENT_RIGHT, 80, 20, color)
 
 	# The segments: lit, just lost (pale), or empty
@@ -74,7 +74,7 @@ func _draw() -> void:
 			segment_color = Color(1, 1, 1, 0.6)
 		draw_rect(Rect2(12.0 + i * (width + gap), 30.0, width, 12.0), segment_color)
 
-	draw_string(font, Vector2(12, size.y - 8), "ZOMBIES HIT  %d" % GameState.zombies_hit, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.7))
+	draw_string(font, Vector2(12, size.y - 5), "ZOMBIES HIT  %d" % GameState.zombies_hit, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.7))
 	if lost_time > 0.0:
 		draw_string(font, Vector2(size.x - 92, size.y - 7), lost_text, HORIZONTAL_ALIGNMENT_RIGHT, 80, 16, Color(BAD, minf(lost_time, 1.0)))
 	draw_set_transform(Vector2.ZERO)

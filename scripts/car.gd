@@ -1,15 +1,77 @@
 extends CharacterBody3D
 
-var speed := 15.0
+const MAX_SPEED := 20.0          # top speed going forward (metres per second)
+const MAX_REVERSE_SPEED := 6.0   # top speed going backward
+const ACCELERATION := 8.0        # how fast the car gains speed
+const BRAKE_POWER := 25.0        # how fast the brake stops the car
+const ROLL_SLOWDOWN := 4.0       # how fast it slows when no key is pressed
+const TURN_SPEED := 1.0          # how fast the car turns (radians per second)
+const GRAVITY := 20.0
+const CRASH_SLOWDOWN := 120.0    # how fast the car stops when it hits something head-on
+const SCRAPE_SLOWDOWN := 10.0    # speed lost while rubbing a guard rail
+const STRAIGHTEN_SPEED := 2.5    # how fast a rail turns the car back along the road
 
-func _process(delta: float) -> void:
+var speed := 0.0                 # current speed: + is forward, - is backward
 
-	if Input.is_action_pressed("accelerate"):
-		position.z -= speed * delta
-	if Input.is_action_pressed("reverse"):
-		position.z += speed * delta
-	if Input.is_action_pressed("steer_left"):
-		position.x -= speed * delta
-	if Input.is_action_pressed("steer_right"):
-		position.x += speed * delta
-			
+
+func _physics_process(delta: float) -> void:
+	update_speed(delta)
+	turn(delta)
+	move(delta)
+
+
+func update_speed(delta: float) -> void:
+	var throttle := InputManager.throttle
+
+	if InputManager.brake > 0.0:
+		speed = move_toward(speed, 0.0, BRAKE_POWER * InputManager.brake * delta)
+	elif throttle == 0.0:
+		speed = move_toward(speed, 0.0, ROLL_SLOWDOWN * delta)
+	elif throttle * speed < 0.0:
+		# Pressing the opposite way to where the car is moving: brake first
+		speed = move_toward(speed, 0.0, BRAKE_POWER * absf(throttle) * delta)
+	elif throttle > 0.0:
+		speed = move_toward(speed, MAX_SPEED * throttle, ACCELERATION * delta)
+	else:
+		speed = move_toward(speed, MAX_REVERSE_SPEED * throttle, ACCELERATION * delta)
+
+
+func turn(delta: float) -> void:
+	# A parked car cannot turn. Steering reaches full strength at speed 5,
+	# and flips when reversing, like a real car.
+	var turn_amount := clampf(speed / 5.0, -1.0, 1.0)
+	rotate_y(InputManager.steer * TURN_SPEED * turn_amount * delta)
+
+
+func move(delta: float) -> void:
+	var forward := -global_transform.basis.z
+	velocity.x = forward.x * speed
+	velocity.z = forward.z * speed
+
+	if is_on_floor():
+		velocity.y = 0.0
+	else:
+		velocity.y -= GRAVITY * delta
+
+	move_and_slide()
+
+	hit_wall(delta)
+
+
+func hit_wall(delta: float) -> void:
+	if not is_on_wall():
+		return
+
+	# Which way is the rail going, compared to where the car points?
+	var forward := -global_transform.basis.z
+	var along_rail := forward.slide(get_wall_normal())
+	along_rail.y = 0.0
+
+	if along_rail.length() < 0.5:
+		# Hit it almost straight on: stop
+		speed = move_toward(speed, 0.0, CRASH_SLOWDOWN * delta)
+	else:
+		# Scraped it from the side: lose a little speed and straighten up
+		speed = move_toward(speed, 0.0, SCRAPE_SLOWDOWN * delta)
+		var angle := forward.signed_angle_to(along_rail, Vector3.UP)
+		rotate_y(clampf(angle, -STRAIGHTEN_SPEED * delta, STRAIGHTEN_SPEED * delta))

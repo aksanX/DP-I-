@@ -40,10 +40,9 @@ func _physics_process(delta: float) -> void:
 	steer = Input.get_axis("steer_right", "steer_left")
 	brake = Input.get_action_strength("brake")
 
-	if connected:
+	throttle = Input.get_axis("reverse", "accelerate")
+	if connected and throttle == 0.0:
 		throttle = maxf(_flex_to_throttle(flex), float(button))
-	else:
-		throttle = Input.get_axis("reverse", "accelerate")
 
 func _read_messages() -> void:
 	while _udp.get_available_packet_count() > 0:

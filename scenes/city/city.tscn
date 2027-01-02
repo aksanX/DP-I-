@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://scripts/city/city_track.gd" id="1_track"]
 [ext_resource type="PackedScene" path="res://scenes/car.tscn" id="2_car"]
@@ -13,6 +13,7 @@
 [ext_resource type="Shader" path="res://assets/night_sky.gdshader" id="11_sky_shader"]
 [ext_resource type="Texture2D" path="res://assets/textures/night_sky.hdr" id="12_sky"]
 [ext_resource type="PackedScene" path="res://scenes/zombie_spawner.tscn" id="13_zombies"]
+[ext_resource type="PackedScene" path="res://scenes/car_health.tscn" id="14_health"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
 shader = ExtResource("11_sky_shader")
@@ -139,3 +140,5 @@ script = ExtResource("9_city_map")
 script = ExtResource("10_smooth")
 
 [node name="ZombieSpawner" parent="." instance=ExtResource("13_zombies")]
+
+[node name="CarHealth" parent="." instance=ExtResource("14_health")]

@@ -1,0 +1,81 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/car_health.gd" id="1_health"]
+[ext_resource type="Shader" path="res://assets/ui/damage_edges.gdshader" id="2_edges"]
+[ext_resource type="Script" path="res://scripts/health_bar.gd" id="3_bar"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_edges"]
+shader = ExtResource("2_edges")
+shader_parameter/damage = 0.0
+shader_parameter/beat = 0.0
+shader_parameter/blood = Color(0.45, 0.02, 0.02, 1)
+
+[node name="CarHealth" type="CanvasLayer"]
+layer = 2
+script = ExtResource("1_health")
+
+[node name="DamageEdges" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_edges")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="HealthBar" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -246.0
+offset_top = 172.0
+offset_right = -16.0
+offset_bottom = 234.0
+mouse_filter = 2
+script = ExtResource("3_bar")
+
+[node name="Wrecked" type="ColorRect" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.65)
+
+[node name="Box" type="VBoxContainer" parent="Wrecked"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -220.0
+offset_top = -150.0
+offset_right = 220.0
+offset_bottom = 150.0
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Wrecked/Box"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.12, 0.08, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
+theme_override_constants/outline_size = 14
+theme_override_font_sizes/font_size = 72
+text = "WRECKED"
+horizontal_alignment = 1
+
+[node name="Info" type="Label" parent="Wrecked/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "The zombies got you."
+horizontal_alignment = 1
+
+[node name="TryAgain" type="Button" parent="Wrecked/Box"]
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Try again"
+
+[node name="Menu" type="Button" parent="Wrecked/Box"]
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Main menu"

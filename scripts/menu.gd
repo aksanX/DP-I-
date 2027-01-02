@@ -1,15 +1,17 @@
 extends Control
 # The opening screen. First the title switches on over a moving scene, then "Press any key",
-# then Easy, Normal or Hard, and the race starts.
+# then "How to play" (guide.gd, only the first time), then Easy, Normal or Hard, and the race starts.
 # The choice is saved in GameState.difficulty (Aksan's autoload) as "easy", "normal" or "hard".
 # Everything also works with the ESP32: it presses the button that has the focus (docs/protocol.md).
 
 const GAME_SCENE := "res://scenes/street/street.tscn"
-const RED := Color(0.85, 0.06, 0.04)
+const Style = preload("res://scripts/menu_style.gd")
 
-var open := false        # the difficulty buttons are showing
+static var guide_seen := false   # stays true until the game is closed
+
+var open := false        # the player has pressed a key
+var slid_in := false     # the buttons have done their animation
 var starting := false
-var home := {}           # where each button belongs, for the slide animation
 
 @onready var show: Node3D = $Show
 @onready var title: Control = $Title
@@ -20,7 +22,9 @@ var home := {}           # where each button belongs, for the slide animation
 @onready var easy: Button = $Choices/Easy
 @onready var normal: Button = $Choices/Normal
 @onready var hard: Button = $Choices/Hard
+@onready var how_to_play: Button = $Choices/Guide
 @onready var quit: Button = $Choices/Quit
+@onready var guide: Control = $Guide
 @onready var black: ColorRect = $Black
 @onready var loading: Label = $Black/Loading
 
@@ -34,15 +38,14 @@ func _ready() -> void:
 	hard.pressed.connect(start_game.bind("hard"))
 	quit.pressed.connect(get_tree().quit)
 	press.pressed.connect(open_menu)
+	how_to_play.pressed.connect(show_guide)
+	guide.closed.connect(show_choices)
 	show.cut.connect(camera_cut)
-	for button: Button in [easy, normal, hard, quit]:
-		home[button] = button.position
-		style_button(button)
+	for button: Button in [easy, normal, hard, how_to_play, quit]:
+		Style.style_button(button)
 	for state in ["normal", "hover", "pressed", "focus"]:
 		press.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-	# Going down from Quit comes back to Easy, because bending the flex sensor only moves down
-	quit.focus_neighbor_bottom = quit.get_path_to(easy)
-	easy.focus_neighbor_top = easy.get_path_to(quit)
+	Style.wrap_around([easy, normal, hard, how_to_play, quit])
 
 	choices.hide()
 	tagline.modulate.a = 0.0
@@ -87,16 +90,27 @@ func open_menu() -> void:
 	title.flicker(0.25)
 	tagline.modulate.a = 1.0
 	press.hide()
+	if guide_seen:
+		show_choices()
+	else:
+		show_guide()
+
+
+func show_guide() -> void:
+	guide_seen = true
+	title.hide()
+	tagline.hide()
+	choices.hide()
+	guide.open()
+
+
+func show_choices() -> void:
+	title.show()
+	tagline.show()
 	choices.show()
-	# The buttons slide in from the left, one after the other
-	var delay := 0.0
-	for button: Button in [easy, normal, hard, quit]:
-		button.modulate.a = 0.0
-		button.position = home[button] + Vector2(-70, 0)
-		var slide := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		slide.tween_property(button, "position", home[button], 0.35).set_delay(delay)
-		slide.tween_property(button, "modulate:a", 1.0, 0.25).set_delay(delay)
-		delay += 0.07
+	if not slid_in:
+		slid_in = true
+		Style.slide_in([easy, normal, hard, how_to_play, quit])
 	normal.grab_focus()   # Normal is the default, so Enter starts a Normal game
 
 
@@ -128,34 +142,3 @@ func start_game(difficulty: String) -> void:
 	await fade.finished
 	var race: PackedScene = ResourceLoader.load_threaded_get(GAME_SCENE)
 	get_tree().change_scene_to_packed(race)
-
-
-# ---------- Look of the buttons ----------
-
-func style_button(button: Button) -> void:
-	button.add_theme_stylebox_override("normal", make_box(Color(0.02, 0.025, 0.03, 0.72), Color(1, 1, 1, 0.35)))
-	button.add_theme_stylebox_override("hover", make_box(Color(0.02, 0.025, 0.03, 0.72), Color(1, 1, 1, 0.35)))
-	button.add_theme_stylebox_override("pressed", make_box(Color(1.0, 0.25, 0.15), Color.WHITE))
-	# The focus box is drawn on top of the others: it marks the button Enter will press
-	button.add_theme_stylebox_override("focus", make_box(Color(RED, 0.55), Color.WHITE))
-	button.mouse_entered.connect(button.grab_focus)   # mouse and keyboard highlight the same button
-	button.focus_entered.connect(move_button.bind(button, 16.0))
-	button.focus_exited.connect(move_button.bind(button, 0.0))
-
-
-# The chosen button slides a little to the right
-func move_button(button: Button, distance: float) -> void:
-	if starting or not open:
-		return
-	create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).tween_property(button, "position:x", home[button].x + distance, 0.15)
-
-
-# A slanted box with a thick line on the left side
-func make_box(fill: Color, line: Color) -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = fill
-	box.border_color = line
-	box.border_width_left = 6
-	box.skew = Vector2(0.22, 0.0)
-	box.content_margin_left = 30.0
-	return box

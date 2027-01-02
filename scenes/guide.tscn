@@ -1,0 +1,149 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/guide.gd" id="1_guide"]
+[ext_resource type="Script" path="res://scripts/menu_title.gd" id="2_title"]
+[ext_resource type="Script" path="res://scripts/guide_card.gd" id="3_card"]
+[ext_resource type="FontFile" path="res://assets/fonts/BarlowCondensed-SemiBoldItalic.ttf" id="5_font"]
+
+[node name="Guide" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("1_guide")
+
+[node name="Shade" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0, 0, 0, 0.55)
+
+[node name="Title" type="Control" parent="."]
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -512.0
+offset_top = -270.0
+offset_right = 288.0
+offset_bottom = -170.0
+mouse_filter = 2
+script = ExtResource("2_title")
+text = "HOW TO PLAY"
+letter_size = 74
+
+[node name="Status" type="Label" parent="."]
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -504.0
+offset_top = -172.0
+offset_right = 496.0
+offset_bottom = -140.0
+theme_override_fonts/font = ExtResource("5_font")
+theme_override_font_sizes/font_size = 25
+
+[node name="Bend" type="Control" parent="."]
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -512.0
+offset_top = -128.0
+offset_right = -268.0
+offset_bottom = 168.0
+mouse_filter = 2
+script = ExtResource("3_card")
+kind = 0
+heading = "BEND"
+action = "GO FASTER"
+details = "Bend your finger more for more speed."
+
+[node name="Straighten" type="Control" parent="."]
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -252.0
+offset_top = -128.0
+offset_right = -8.0
+offset_bottom = 168.0
+mouse_filter = 2
+script = ExtResource("3_card")
+kind = 1
+heading = "STRAIGHTEN"
+action = "SLOW DOWN"
+details = "There is no brake, so let go early."
+
+[node name="Tilt" type="Control" parent="."]
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 8.0
+offset_top = -128.0
+offset_right = 252.0
+offset_bottom = 168.0
+mouse_filter = 2
+script = ExtResource("3_card")
+kind = 2
+heading = "TILT"
+action = "CHANGE LANE"
+details = "The car follows the road by itself. Tilt to overtake."
+
+[node name="Press" type="Control" parent="."]
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 268.0
+offset_top = -128.0
+offset_right = 512.0
+offset_bottom = 168.0
+mouse_filter = 2
+script = ExtResource("3_card")
+kind = 3
+heading = "BUTTON"
+action = "FULL SPEED"
+details = "In a menu: bend for the next button, press to select."
+
+[node name="Keys" type="Label" parent="."]
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -504.0
+offset_top = 178.0
+offset_right = 496.0
+offset_bottom = 206.0
+theme_override_colors/font_color = Color(0.72, 0.74, 0.78, 1)
+theme_override_fonts/font = ExtResource("5_font")
+theme_override_font_sizes/font_size = 21
+text = "AVOID THE ZOMBIES, THEY WRECK YOUR CAR.     KEYBOARD:  W  GAS     A / D  STEER     SPACE  BRAKE"
+
+[node name="Next" type="Button" parent="."]
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -500.0
+offset_top = 216.0
+offset_right = -170.0
+offset_bottom = 266.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = ExtResource("5_font")
+theme_override_font_sizes/font_size = 32
+text = "CONTINUE"
+alignment = 0

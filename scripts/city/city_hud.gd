@@ -15,7 +15,7 @@ var gps_time := 0.0
 func _ready() -> void:
 	super()
 	var look := LabelSettings.new()
-	look.font_size = 30
+	look.font_size = 34
 	look.font_color = Color(0.4, 1.0, 0.5)
 	look.outline_size = 10
 	look.outline_color = Color(0, 0, 0, 0.8)

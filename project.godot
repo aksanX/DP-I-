@@ -25,6 +25,10 @@ GameState="*uid://8cbfpvx4q7ot"
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
+[gui]
+
+theme/custom_font="res://assets/fonts/BarlowCondensed-SemiBoldItalic.ttf"
+
 [input]
 
 accelerate={

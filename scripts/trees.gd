@@ -4,39 +4,44 @@ extends Node3D
 # Each branch splits into smaller branches, like a real tree.
 
 const Tools = preload("res://scripts/build_tools.gd")
-const TREE_GAP := 50.0      # metres between trees
+const TREE_GAP := 100.0      # metres between trees
 const DIFFERENT_TREES := 4  # we grow 4 trees and reuse them, which is faster
 
 var random := RandomNumberGenerator.new()
+static var near_shapes: Array[Mesh] = []
+static var far_shapes: Array[Mesh] = []
 var sides := 6   # corners around each branch. Far trees use 3, which is faster.
 
 
 func _ready() -> void:
-	random.seed = 66
-	var bark := make_bark()
-	var shapes: Array[Mesh] = []
-	for i in DIFFERENT_TREES:
-		shapes.append(grow_tree(bark, 6, 6))
+	# Growing trees takes time, so we do it once and every road piece uses the same ones
+	if near_shapes.is_empty():
+		random.seed = 66
+		var bark := make_bark()
+		for i in DIFFERENT_TREES:
+			near_shapes.append(grow_tree(bark, 6, 6))
+			far_shapes.append(grow_tree(bark, 4, 3))
+	random.seed = 66 + Tools.piece_number(self)
 
 	for side in [-1.0, 1.0]:
-		for z in Tools.positions_along_road(TREE_GAP):
+		for z in Tools.positions_in_piece(TREE_GAP):
 			var tree := MeshInstance3D.new()
-			tree.mesh = shapes[random.randi_range(0, DIFFERENT_TREES - 1)]
-			tree.position = Vector3(side * random.randf_range(9.0, 17.0), 0.0, z + random.randf_range(-12.0, 12.0))
+			tree.mesh = near_shapes[random.randi_range(0, DIFFERENT_TREES - 1)]
+			tree.position = Vector3(side * random.randf_range(12.0, 21.0), 0.0, z + random.randf_range(-12.0, 12.0))
 			tree.rotation.y = random.randf_range(0.0, TAU)
 			tree.scale = Vector3.ONE * random.randf_range(1.0, 1.5)
 			add_child(tree)
 
-	add_forest(bark)
+	add_forest()
 
 
 # A few small groups of simple trees, far away, with open space between them
-func add_forest(bark: Material) -> void:
-	var half := Tools.ROAD_LENGTH / 2.0
-	for group in 9:
-		var shape := grow_tree(bark, 4, 3)
+func add_forest() -> void:
+	var half := Tools.PIECE_LENGTH / 2.0
+	for group in 2:
+		var shape := far_shapes[group % DIFFERENT_TREES]
 		var side := 1.0 if group % 2 == 0 else -1.0
-		var middle := Vector3(side * random.randf_range(50.0, 110.0), 0, lerpf(-half - 110.0, half, group / 8.0))
+		var middle := Vector3(side * random.randf_range(50.0, 110.0), 0, lerpf(-half, half, (group + 0.5) / 2.0))
 		var places: Array[Transform3D] = []
 		for n in random.randi_range(3, 6):
 			var place := middle + Vector3(random.randf_range(-14.0, 14.0), 0, random.randf_range(-14.0, 14.0))

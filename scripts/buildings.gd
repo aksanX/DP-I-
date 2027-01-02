@@ -3,7 +3,7 @@ extends Node3D
 # A few abandoned apartment blocks, far from the road
 
 const Tools = preload("res://scripts/build_tools.gd")
-const BUILDING_GAP := 58.0   # metres between buildings
+const BUILDING_GAP := 100.0   # metres between buildings
 const FLOOR := 3.0           # height of one floor
 const COLUMN := 3.4          # width of one window column
 const DEPTH_COLUMNS := 4     # window columns on the short sides
@@ -22,7 +22,7 @@ var parts := {}
 
 
 func _ready() -> void:
-	random.seed = 21
+	random.seed = 21 + Tools.piece_number(self) * 7
 	glass.roughness = 0.3   # dark glass that reflects the sky
 	curtain.emission_enabled = true
 	curtain.emission = Color(1.0, 0.6, 0.28)
@@ -38,9 +38,9 @@ func _ready() -> void:
 	concrete.set_shader_parameter("patches", noise)
 
 	var side := -1.0
-	for z in Tools.positions_along_road(BUILDING_GAP):
+	for z in Tools.positions_in_piece(BUILDING_GAP):
 		var turn := Basis(Vector3.UP, -side * PI / 2.0 + random.randf_range(-0.35, 0.35))
-		add_building(Transform3D(turn, Vector3(side * random.randf_range(30.0, 40.0), 0, z)))
+		add_building(Transform3D(turn, Vector3(side * random.randf_range(33.0, 48.0), 0, z + random.randf_range(-20.0, 20.0))))
 		side = -side
 	draw_parts()
 

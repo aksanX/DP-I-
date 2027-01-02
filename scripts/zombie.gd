@@ -143,7 +143,8 @@ func follow_player(delta: float) -> void:
 		return
 	if state == State.WAITING:
 		state = State.WALKING
-		anim.speed_scale = randf_range(0.55, 0.7)
+		# Legs move in step with the walking speed: slow for shamblers, fast for runners
+		anim.speed_scale = walk_speed * randf_range(0.6, 0.75)
 	# Turn slowly toward the car, then shuffle forward (the model faces its +Z direction)
 	var wanted := atan2(to_player.x, to_player.z)
 	rotation.y = rotate_toward(rotation.y, wanted, turn_speed * delta)

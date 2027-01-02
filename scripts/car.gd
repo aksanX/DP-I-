@@ -1,5 +1,5 @@
 extends CharacterBody3D
-
+const MAX_TURN_ANGLE := 45.0     # the car cannot turn further than this from the road direction
 const MAX_SPEED := 20.0          # top speed going forward (metres per second)
 const MAX_REVERSE_SPEED := 6.0   # top speed going backward
 const ACCELERATION := 8.0        # how fast the car gains speed
@@ -41,6 +41,9 @@ func turn(delta: float) -> void:
 	# and flips when reversing, like a real car.
 	var turn_amount := clampf(speed / 5.0, -1.0, 1.0)
 	rotate_y(InputManager.steer * TURN_SPEED * turn_amount * delta)
+
+	# Stop the car from turning around and driving the wrong way
+	rotation_degrees.y = clampf(rotation_degrees.y, -MAX_TURN_ANGLE, MAX_TURN_ANGLE)
 
 
 func move(delta: float) -> void:

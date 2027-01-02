@@ -1,5 +1,19 @@
 [gd_scene format=3 uid="uid://b4gycm26y2500"]
 
+[ext_resource type="Script" path="res://scripts/scenery.gd" id="1_scenery"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_asphalt"]
+frequency = 0.15
+fractal_octaves = 4
+
+[sub_resource type="Gradient" id="Gradient_asphalt"]
+colors = PackedColorArray(0.1, 0.1, 0.11, 1, 0.24, 0.24, 0.25, 1)
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_asphalt"]
+seamless = true
+color_ramp = SubResource("Gradient_asphalt")
+noise = SubResource("FastNoiseLite_asphalt")
+
 [sub_resource type="BoxShape3D" id="BoxShape3D_xrivr"]
 size = Vector3(200, 1, 200)
 
@@ -10,7 +24,9 @@ size = Vector3(200, 1, 200)
 albedo_color = Color(0.16, 0.18, 0.16, 1)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3fcxh"]
-albedo_color = Color(0.2, 0.2, 0.21960784, 1)
+albedo_texture = SubResource("NoiseTexture2D_asphalt")
+roughness = 0.75
+uv1_scale = Vector3(2, 50, 1)
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_v4ofb"]
 material = SubResource("StandardMaterial3D_3fcxh")
@@ -22,9 +38,30 @@ background_color = Color(0.039215688, 0.05490196, 0.101960786, 1)
 ambient_light_source = 2
 ambient_light_color = Color(0.3529412, 0.41568628, 0.5647059, 1)
 ambient_light_energy = 0.5
+tonemap_mode = 2
+glow_enabled = true
 fog_enabled = true
 fog_light_color = Color(0.101960786, 0.13333334, 0.2, 1)
 fog_density = 0.02
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rail"]
+albedo_color = Color(0.55, 0.56, 0.6, 1)
+metallic = 0.3
+roughness = 0.5
+
+[sub_resource type="BoxMesh" id="BoxMesh_side_rail"]
+material = SubResource("StandardMaterial3D_rail")
+size = Vector3(0.1, 0.3, 200)
+
+[sub_resource type="BoxMesh" id="BoxMesh_end_rail"]
+material = SubResource("StandardMaterial3D_rail")
+size = Vector3(8, 0.7, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_side_rail"]
+size = Vector3(1, 3, 200)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_end_rail"]
+size = Vector3(10, 3, 1)
 
 [node name="Track" type="Node3D" unique_id=1253200847]
 
@@ -44,3 +81,40 @@ mesh = SubResource("PlaneMesh_v4ofb")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=519859699]
 environment = SubResource("Environment_3fcxh")
+
+[node name="GuardRails" type="StaticBody3D" parent="."]
+
+[node name="LeftMesh" type="MeshInstance3D" parent="GuardRails"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 0.55, 0)
+mesh = SubResource("BoxMesh_side_rail")
+
+[node name="LeftCollision" type="CollisionShape3D" parent="GuardRails"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 1.5, 0)
+shape = SubResource("BoxShape3D_side_rail")
+
+[node name="RightMesh" type="MeshInstance3D" parent="GuardRails"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.2, 0.55, 0)
+mesh = SubResource("BoxMesh_side_rail")
+
+[node name="RightCollision" type="CollisionShape3D" parent="GuardRails"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 1.5, 0)
+shape = SubResource("BoxShape3D_side_rail")
+
+[node name="FinishMesh" type="MeshInstance3D" parent="GuardRails"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, -99.85)
+mesh = SubResource("BoxMesh_end_rail")
+
+[node name="FinishCollision" type="CollisionShape3D" parent="GuardRails"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -99.5)
+shape = SubResource("BoxShape3D_end_rail")
+
+[node name="StartMesh" type="MeshInstance3D" parent="GuardRails"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 99.85)
+mesh = SubResource("BoxMesh_end_rail")
+
+[node name="StartCollision" type="CollisionShape3D" parent="GuardRails"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 99.5)
+shape = SubResource("BoxShape3D_end_rail")
+
+[node name="Scenery" type="Node3D" parent="."]
+script = ExtResource("1_scenery")

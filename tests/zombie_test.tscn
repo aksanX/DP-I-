@@ -2,6 +2,7 @@
 
 [ext_resource type="PackedScene" path="res://scenes/car.tscn" id="1_car"]
 [ext_resource type="PackedScene" path="res://scenes/zombie.tscn" id="2_zombie"]
+[ext_resource type="PackedScene" path="res://scenes/zombie_spawner.tscn" id="3_spawner"]
 
 [sub_resource type="Environment" id="Environment_night"]
 background_mode = 1
@@ -14,7 +15,7 @@ fog_light_color = Color(0.09, 0.1, 0.13, 1)
 fog_density = 0.015
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
-size = Vector3(20, 1, 300)
+size = Vector3(20, 1, 3000)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_road"]
 albedo_color = Color(0.14, 0.14, 0.15, 1)
@@ -22,7 +23,7 @@ roughness = 0.85
 
 [sub_resource type="BoxMesh" id="BoxMesh_floor"]
 material = SubResource("StandardMaterial3D_road")
-size = Vector3(20, 1, 300)
+size = Vector3(20, 1, 3000)
 
 [node name="ZombieTest" type="Node3D"]
 
@@ -36,7 +37,7 @@ light_energy = 0.35
 shadow_enabled = true
 
 [node name="Floor" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, -130)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, -1480)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Floor"]
 shape = SubResource("BoxShape3D_floor")
@@ -60,3 +61,5 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -85)
 
 [node name="Zombie5" parent="." instance=ExtResource("2_zombie")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0, -105)
+
+[node name="ZombieSpawner" parent="." instance=ExtResource("3_spawner")]

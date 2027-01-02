@@ -1,24 +1,33 @@
 extends Control
-# The BLITZ 29 title. It looks like a neon sign that is not quite healthy: the letters switch on
+# The big title: BLITZ 29 on the opening screen, and the result after a race. It looks like a neon sign that is not quite healthy: the letters switch on
 # one after the other, and later one of them sometimes flickers.
 
-const TITLE := "BLITZ 29"
 const FONT = preload("res://assets/fonts/Kanit-BlackItalic.ttf")
 const WHITE := Color(1.0, 0.95, 0.92)
 const RED := Color(1.0, 0.07, 0.05)
-const SIZE := 148
 const DARK := 0.18             # a letter that is off is still a little visible
+
+@export var text := "BLITZ 29"   # the last word is red
+@export var letter_size := 148
 
 var light: Array[float] = []   # 0 = off, 1 = on, one number for each letter
 var start_time: Array[float] = []
 var time := 0.0
 var shaking := 0.0             # seconds of flicker left for the whole sign
-var bad_letter := 4            # the Z has a loose contact
+var bad_letter := 4            # this letter has a loose contact
 var bad_time := 0.0
 
 
 func _ready() -> void:
-	for i in TITLE.length():
+	start()
+
+
+# Switches the letters on, one after the other
+func start() -> void:
+	time = 0.0
+	light.clear()
+	start_time.clear()
+	for i in text.length():
 		light.append(0.0)
 		start_time.append(0.5 + i * 0.13 + randf_range(0.0, 0.15))
 
@@ -57,24 +66,24 @@ func _draw() -> void:
 	var x := 0.0
 	for pass_number in 2:
 		x = 0.0
-		for i in TITLE.length():
-			var letter := TITLE[i]
+		for i in text.length():
+			var letter := text[i]
 			if letter != " ":
-				draw_letter(letter, Vector2(x, SIZE * 0.95), light[i], pass_number == 0)
-			x += FONT.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE).x - 4.0
+				var color := RED if i > text.rfind(" ") else WHITE
+				draw_letter(letter, Vector2(x, letter_size * 0.95), color, light[i], pass_number == 0)
+			x += FONT.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, letter_size).x - 4.0
 
 	# A slanted red line under the title. It grows when the sign is on.
 	var width := (x - 20.0) * clampf((time - 1.7) / 0.5, 0.0, 1.0)
 	if width > 0.0:
-		var y := SIZE * 1.16
+		var y := letter_size * 1.16
 		draw_colored_polygon([Vector2(6, y), Vector2(6 + width, y), Vector2(4 + width, y + 7), Vector2(4, y + 7)], RED)
 
 
-func draw_letter(letter: String, place: Vector2, on: float, glow: bool) -> void:
+func draw_letter(letter: String, place: Vector2, color: Color, on: float, glow: bool) -> void:
 	if glow:
 		# A few wide, very soft outlines
 		for ring in [[46, 0.035], [30, 0.06], [16, 0.12], [7, 0.25]]:
-			draw_string_outline(FONT, place, letter, HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE, ring[0], Color(RED, ring[1] * on))
+			draw_string_outline(FONT, place, letter, HORIZONTAL_ALIGNMENT_LEFT, -1, letter_size, ring[0], Color(RED, ring[1] * on))
 	else:
-		var color := RED if letter in "29" else WHITE
-		draw_string(FONT, place, letter, HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE, Color(color * lerpf(DARK, 1.0, on), 1.0))
+		draw_string(FONT, place, letter, HORIZONTAL_ALIGNMENT_LEFT, -1, letter_size, Color(color * lerpf(DARK, 1.0, on), 1.0))

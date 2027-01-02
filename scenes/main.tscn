@@ -8,13 +8,16 @@
 [ext_resource type="Script" path="res://scripts/smooth.gd" id="6_smooth"]
 [ext_resource type="PackedScene" path="res://scenes/zombie_spawner.tscn" id="7_zombies"]
 [ext_resource type="PackedScene" path="res://scenes/car_health.tscn" id="8_health"]
+[ext_resource type="FontFile" path="res://assets/fonts/Kanit-BlackItalic.ttf" id="20_title"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_big"]
-font_size = 96
+font = ExtResource("20_title")
+font_size = 130
 outline_size = 14
 outline_color = Color(0, 0, 0, 0.7)
 
 [sub_resource type="LabelSettings" id="LabelSettings_small"]
+font = ExtResource("20_title")
 font_size = 34
 outline_size = 8
 outline_color = Color(0, 0, 0, 0.7)

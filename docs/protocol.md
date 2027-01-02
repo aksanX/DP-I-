@@ -83,8 +83,9 @@ sends `0.0`, only the keyboard steers.
 
 ### After the race
 
-Press the button to race again (the same as R). It works 2 seconds after the finish, and a button that
-is still held from driving is ignored until it is released.
+The end screen has buttons (Race again, Main menu, Quit), so the device works there as in every menu.
+The buttons come 2.4 seconds after the finish, and a button that is still held from driving is ignored
+until it is released.
 
 ### Menus
 

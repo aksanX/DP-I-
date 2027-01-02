@@ -4,6 +4,8 @@ extends CanvasLayer
 @export var race: Node3D
 @export var player: CharacterBody3D
 
+const Style = preload("res://scripts/menu_style.gd")
+
 var rows: Array[Label] = []
 var you_box := StyleBoxFlat.new()
 var bot_box := StyleBoxFlat.new()
@@ -33,6 +35,9 @@ func _ready() -> void:
 	$PauseMenu/Box/Resume.pressed.connect(toggle_pause)
 	$PauseMenu/Box/Restart.pressed.connect(restart)
 	$PauseMenu/Box/Quit.pressed.connect(get_tree().quit)
+	for button: Button in [$PauseMenu/Box/Resume, $PauseMenu/Box/Restart, $PauseMenu/Box/Quit]:
+		Style.style_button(button)
+	race.race_over.connect(hide)   # the end screen takes over
 
 	you_box.bg_color = Color(0.1, 0.42, 0.85, 0.75)
 	bot_box.bg_color = Color(0.03, 0.04, 0.05, 0.55)
@@ -44,7 +49,7 @@ func _ready() -> void:
 	map.finish_z = player.position.z - race.FINISH_DISTANCE
 	for i in map.bots.size() + 1:
 		var row := Label.new()
-		row.add_theme_font_size_override("font_size", 15)
+		row.add_theme_font_size_override("font_size", 18)
 		row.custom_minimum_size = Vector2(168, 24)
 		row.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		racers.add_child(row)
@@ -52,7 +57,7 @@ func _ready() -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not event.is_pressed() or event.is_echo():
+	if not visible or not event.is_pressed() or event.is_echo():
 		return
 	match event.physical_keycode:
 		KEY_P, KEY_ESCAPE: toggle_pause()
@@ -113,6 +118,8 @@ func show_racers() -> void:
 func toggle_pause() -> void:
 	get_tree().paused = not get_tree().paused
 	pause_menu.visible = get_tree().paused
+	if get_tree().paused:
+		$PauseMenu/Box/Resume.grab_focus()
 
 
 func restart() -> void:

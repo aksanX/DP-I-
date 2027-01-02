@@ -45,7 +45,7 @@ func check_finish() -> void:
 	if metres_left(player) <= FINISH_RADIUS:
 		var place := player_place()
 		var seconds := RACE_TIME - time_left
-		end_race(State.FINISHED, "YOU WIN!" if place == 1 else "FINISHED %s" % place_name(place), "Time: %.1f s" % seconds)
+		end_race(State.FINISHED, "YOU WIN" if place == 1 else "FINISHED %s" % place_name(place), "Time: %.1f s" % seconds)
 		race_finished.emit(place, seconds)
 		return
 
@@ -56,6 +56,10 @@ func check_finish() -> void:
 	if time_left <= 0.0:
 		end_race(State.TIME_UP, "TIME'S UP", "%d m left to the finish" % int(metres_left(player)))
 		time_is_up.emit()
+
+
+func metres_to_finish() -> int:
+	return maxi(int(metres_left(player)), 0)
 
 
 func distance_of(car: Node3D) -> float:

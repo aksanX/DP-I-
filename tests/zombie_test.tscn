@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" path="res://scenes/car.tscn" id="1_car"]
 [ext_resource type="PackedScene" path="res://scenes/zombie.tscn" id="2_zombie"]
 [ext_resource type="PackedScene" path="res://scenes/zombie_spawner.tscn" id="3_spawner"]
+[ext_resource type="PackedScene" path="res://scenes/car_health.tscn" id="4_health"]
 
 [sub_resource type="Environment" id="Environment_night"]
 background_mode = 1
@@ -63,3 +64,5 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -85)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0, -105)
 
 [node name="ZombieSpawner" parent="." instance=ExtResource("3_spawner")]
+
+[node name="CarHealth" parent="." instance=ExtResource("4_health")]

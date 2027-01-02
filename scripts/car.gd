@@ -6,10 +6,16 @@ const MAX_REVERSE_SPEED := 6.0   # top speed going backward
 const REVERSE_PUSH := 9.0        # how fast the car gains speed backward
 const BRAKE_POWER := 25.0        # how fast the brake stops the car
 const ROLL_SLOWDOWN := 4.0       # how fast it slows when no key is pressed
-const TURN_SPEED := 1.0          # how fast the car turns (radians per second)
-const SLOW_TURN_ANGLE := 45.0    # how far the car can turn from the road direction at low speed
-const FAST_TURN_ANGLE := 8.0     # the same, at top speed
-const SELF_STRAIGHTEN := 0.5     # how fast the car straightens when you let go of the steering
+const SIDE_SPEED := 4.6          # how fast the car moves sideways when you steer (m/s). One lane is 4 m.
+const MAX_ANGLE := 30.0          # the car never points further than this from the road, in degrees
+const STEER_IN := 3.0            # how quickly the steering wheel turns. Lower = softer.
+const STEER_OUT := 4.5           # how quickly it comes back when you let go
+const SMOOTHNESS := 4.0          # how quickly the car follows the steering wheel. Lower = softer.
+const DRIFT_ANGLE := 26.0        # how far the back of the car slides out, in degrees
+const DRIFT_SIDE_SPEED := 6.5    # the car moves sideways faster while it drifts
+const DRIFT_MIN_SPEED := 14.0    # you need some speed to drift (about 50 km/h)
+const DRIFT_BRAKE := 11.0        # braking is weaker while the tyres slide
+const DRIFT_NITRO := 0.22        # nitro you get for each second of drifting
 const GRAVITY := 20.0
 const SLIPSTREAM_SPEED := 4.0    # extra top speed right behind another car
 const SLIPSTREAM_LENGTH := 28.0  # how close you must be, in metres
@@ -27,6 +33,13 @@ signal message(text: String)     # hud.gd shows this on the screen
 @export var paint_color := Color(0.66, 0.01, 0.018)   # change it in the Inspector
 
 var speed := 0.0                 # current speed: + is forward, - is backward
+var heading := 0.0               # the direction the car travels, as an angle
+var steering := 0.0              # the steering wheel: -1 = right, 1 = left
+var drifting := false
+var drift := 0.0                 # 0 to 1: how far the car has slid out
+var drift_side := 0.0            # 1 = left, -1 = right
+var drift_time := 0.0
+var drift_button := false        # hud.gd sets this while the screen button is held
 var nitro := 1.0                 # nitro tank: 0 = empty, 1 = full
 var nitro_button := false        # hud.gd sets this while the screen button is held
 var boosting := false
@@ -40,6 +53,7 @@ var can_drive := true            # race.gd turns this off before the start and a
 func _ready() -> void:
 	# Layer 2 as well, so CarLight shines on this car only
 	Tools.paint_car($Model, paint_color, 1 | 2)
+	heading = rotation.y
 
 
 func _physics_process(delta: float) -> void:
@@ -48,6 +62,7 @@ func _physics_process(delta: float) -> void:
 	update_speed(delta)
 	turn(delta)
 	move(delta)
+	GameState.speed = speed   # metres per second, for the other scripts
 
 
 # Hold Shift or the nitro button. It needs a little fuel to start, so it does not stutter when empty.
@@ -91,7 +106,7 @@ func update_speed(delta: float) -> void:
 	if boosting and brake == 0.0:
 		speed = move_toward(speed, top + NITRO_SPEED, 14.0 * delta)
 	elif brake > 0.0:
-		speed = move_toward(speed, 0.0, BRAKE_POWER * brake * delta)
+		speed = move_toward(speed, 0.0, (DRIFT_BRAKE if drifting else BRAKE_POWER) * brake * delta)
 	elif throttle == 0.0:
 		speed = move_toward(speed, 0.0, ROLL_SLOWDOWN * delta)
 	elif throttle * speed < 0.0:
@@ -105,24 +120,75 @@ func update_speed(delta: float) -> void:
 		speed = move_toward(speed, MAX_REVERSE_SPEED * throttle, REVERSE_PUSH * delta)
 
 
+# Steering. Your key does not turn the car directly: first the steering wheel turns (steering),
+# then the car slowly follows it. That makes every lane change a soft curve.
 func turn(delta: float) -> void:
-	# A parked car cannot turn. Steering reaches full strength at speed 5,
-	# and flips when reversing, like a real car.
-	var turn_amount := clampf(speed / 5.0, -1.0, 1.0)
-	var steer: float = InputManager.steer if can_drive else 0.0
-	var calm := lerpf(1.0, 0.45, clampf(speed / MAX_SPEED, 0.0, 1.0))   # softer steering at high speed
-	rotate_y(steer * TURN_SPEED * calm * turn_amount * delta)
-	if steer == 0.0:
-		rotation.y = move_toward(rotation.y, 0.0, SELF_STRAIGHTEN * absf(turn_amount) * delta)
+	var wanted: float = InputManager.steer if can_drive else 0.0
+	steering = move_toward(steering, wanted, (STEER_OUT if wanted == 0.0 else STEER_IN) * delta)
+	update_drift(wanted, delta)
+	var grip := clampf(speed / 5.0, -1.0, 1.0)   # a parked car cannot turn, and reversing flips the steering
 
-	# Stop the car from driving the wrong way. At high speed it can turn less, so it stays stable.
-	var limit := lerpf(SLOW_TURN_ANGLE, FAST_TURN_ANGLE, clampf(speed / MAX_SPEED, 0.0, 1.0))
-	var wanted := clampf(rotation_degrees.y, -limit, limit)
-	rotation_degrees.y = move_toward(rotation_degrees.y, wanted, 90.0 * delta)
+	if can_turn_freely():
+		# At a street corner (only in the city)
+		heading += steering * corner_turn_speed() * (1.0 + drift * 0.35) * grip * delta
+		if wanted == 0.0:
+			line_up(snappedf(heading, PI / 2.0), absf(grip), delta)
+	else:
+		# On a road: the faster you drive, the smaller the angle, so the car always changes
+		# lanes at the same calm speed. Let go of the key and it straightens by itself.
+		var side := lerpf(SIDE_SPEED, DRIFT_SIDE_SPEED, drift)
+		var angle := minf(asin(minf(side / maxf(absf(speed), side), 1.0)), deg_to_rad(MAX_ANGLE))
+		line_up(road_angle() + steering * angle * signf(grip), absf(grip), delta)
+
+	rotation.y = heading + drift_side * deg_to_rad(DRIFT_ANGLE) * smoothstep(0.0, 1.0, drift)
+
+
+# Turns the car softly towards an angle
+func line_up(angle: float, grip: float, delta: float) -> void:
+	var step := angle_difference(heading, angle) * (1.0 - exp(-SMOOTHNESS * delta))
+	heading += clampf(step, -1.5 * delta, 1.5 * delta) * grip
+
+
+# Drifting: hold Space (or the drift button) and steer. The back of the car slides out.
+# It goes on until you let go of the steering, and it fills your nitro.
+func update_drift(wanted: float, delta: float) -> void:
+	var slide := drift_button or InputManager.brake > 0.3
+	if not drifting:
+		if slide and can_drive and absf(steering) > 0.35 and speed > DRIFT_MIN_SPEED:
+			drifting = true
+			drift_side = signf(steering)
+			drift_time = 0.0
+	else:
+		drift_time += delta
+		nitro = minf(nitro + DRIFT_NITRO * delta, 1.0)
+		if wanted * drift_side <= 0.0 or speed < DRIFT_MIN_SPEED - 4.0 or not can_drive:
+			drifting = false
+			if drift_time > 0.7:
+				message.emit("NICE DRIFT  + NITRO")
+	drift = move_toward(drift, 1.0 if drifting else 0.0, 2.2 * delta)
+
+
+# The direction of the road, as an angle. The highway always goes straight ahead.
+func road_angle() -> float:
+	return 0.0
+
+
+# The highway has no corners. city_car.gd changes these two.
+func can_turn_freely() -> bool:
+	return false
+
+
+func corner_turn_speed() -> float:
+	return 1.0
+
+
+# The direction the car travels. While drifting, the nose points somewhere else.
+func travel_direction() -> Vector3:
+	return Vector3(-sin(heading), 0.0, -cos(heading))
 
 
 func move(delta: float) -> void:
-	var forward := -global_transform.basis.z
+	var forward := travel_direction()
 	velocity.x = forward.x * speed
 	velocity.z = forward.z * speed
 
@@ -162,7 +228,7 @@ func hit_wall(delta: float) -> void:
 		return
 
 	# Which way is the rail going, compared to where the car points?
-	var forward := -global_transform.basis.z
+	var forward := travel_direction()
 	var along_rail := forward.slide(get_wall_normal())
 	along_rail.y = 0.0
 
@@ -173,4 +239,4 @@ func hit_wall(delta: float) -> void:
 		# Scraped it from the side: lose a little speed and straighten up
 		speed = move_toward(speed, 0.0, SCRAPE_SLOWDOWN * delta)
 		var angle := forward.signed_angle_to(along_rail, Vector3.UP)
-		rotate_y(clampf(angle, -STRAIGHTEN_SPEED * delta, STRAIGHTEN_SPEED * delta))
+		heading += clampf(angle, -STRAIGHTEN_SPEED * delta, STRAIGHTEN_SPEED * delta)

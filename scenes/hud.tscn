@@ -141,6 +141,19 @@ script = ExtResource("2")
 icon = 4
 fill = 1.0
 
+[node name="Drift" type="Control" parent="."]
+layout_mode = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -202
+offset_top = -214
+offset_right = -130
+offset_bottom = -142
+script = ExtResource("2")
+icon = 8
+
 [node name="Racers" type="VBoxContainer" parent="."]
 offset_left = 16.0
 offset_top = 162.0

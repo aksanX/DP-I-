@@ -1,28 +1,51 @@
 extends "res://scripts/car.gd"
 # Procheta's car (car.gd), ready for city streets. Speed, brakes, nitro, slipstream and crashes
 # all stay hers. Three things change, because the highway only ever goes one way:
-#   turn()               sharper steering for 90 degree corners, and no "wrong way" limit
+#   can_turn_freely()    at a crossing the car can turn 90 degrees. On a street it steers as on the highway.
 #   watch_other_cars()   "in front" means in front of the car's nose, not further along -Z
 #   hit_car()            the same
 
-const CITY_TURN_SPEED := 1.9     # radians per second at low speed (the highway uses 1.0)
+const City = preload("res://scripts/city/city_layout.gd")
+const CITY_TURN_SPEED := 1.9     # radians per second in a corner at low speed
 const CITY_FAST_TURN := 0.55     # steering left at top speed, so it stays stable
-const LINE_UP_SPEED := 0.35      # how fast the car lines up with the street when you let go
-const LINE_UP_ANGLE := 20.0      # only when it is this close to the street direction, in degrees
+const CORNER_MAX_SPEED := 38.0   # faster than this (137 km/h) the car cannot take a corner
+const U_TURN_TIME := 1.2         # hold the steering this long at low speed to turn around
+
+var hold_time := 0.0
 
 
 func turn(delta: float) -> void:
-	# As in car.gd: a parked car cannot turn, and steering flips when reversing
-	var turn_amount := clampf(speed / 5.0, -1.0, 1.0)
-	var steer: float = InputManager.steer if can_drive else 0.0
-	var calm := lerpf(1.0, CITY_FAST_TURN, clampf(speed / MAX_SPEED, 0.0, 1.0))
-	rotate_y(steer * CITY_TURN_SPEED * calm * turn_amount * delta)
+	hold_time = hold_time + delta if absf(steering) > 0.9 and absf(speed) < 9.0 else 0.0
+	super(delta)
 
-	# Let go of the steering on a street, and the car lines up with it, like on the highway
-	if steer == 0.0:
-		var street := snappedf(rotation.y, PI / 2.0)
-		if absf(angle_difference(rotation.y, street)) < deg_to_rad(LINE_UP_ANGLE):
-			rotation.y = rotate_toward(rotation.y, street, LINE_UP_SPEED * absf(turn_amount) * delta)
+
+# On a street the car steers softly, as on the highway. Only at a crossing it can turn 90 degrees.
+func can_turn_freely() -> bool:
+	if hold_time > U_TURN_TIME:
+		return true   # turning around after a wrong turn
+	var before := clampf(speed * 0.3, 4.0, 11.0)   # start to turn a little before the crossing
+	return speed < CORNER_MAX_SPEED and distance_to_crossing() < City.ROAD / 2.0 + before
+
+
+func corner_turn_speed() -> float:
+	return CITY_TURN_SPEED * lerpf(1.0, CITY_FAST_TURN, clampf(speed / MAX_SPEED, 0.0, 1.0))
+
+
+# The direction of the street we are on, the way the car is facing
+func road_angle() -> float:
+	if distance_to_crossing() < City.ROAD / 2.0:
+		return snappedf(heading, PI / 2.0)
+	var street := City.locate(global_position)
+	var along_z: bool = street[0].x == street[1].x
+	var angle := 0.0 if along_z else PI / 2.0
+	return angle if absf(angle_difference(heading, angle)) <= PI / 2.0 else angle + PI
+
+
+# Metres to the middle of the closest crossing
+func distance_to_crossing() -> float:
+	var x := absf(global_position.x - snappedf(global_position.x, City.STEP))
+	var z := absf(global_position.z - snappedf(global_position.z, City.STEP))
+	return maxf(x, z)
 
 
 # The same as car.gd, measured along the car's nose instead of along -Z

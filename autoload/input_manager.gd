@@ -8,6 +8,12 @@ const TIMEOUT := 0.5
 const FLEX_FLAT := 2650.0
 const FLEX_BENT := 1500.0
 
+# Steering with the ESP32: tilt the device left or right (roll, in degrees).
+# The roll is always 0.0 until the MPU is wired, so until then only the keyboard steers.
+const STEER_START := 6.0    # a smaller tilt does nothing, so a shaking hand drives straight
+const STEER_FULL := 30.0    # tilted this far = the steering wheel is fully turned
+const TILT_RIGHT := 1.0     # roll is + when tilted right. If the car turns the wrong way, write -1.0
+
 # Menus with the ESP32: bend = move down, button = select, tilt = move up or down
 const BEND_ON := 0.6       # bent this far = one step down
 const BEND_OFF := 0.3      # straighten below this before the next step
@@ -48,8 +54,10 @@ func _physics_process(delta: float) -> void:
 	_read_messages()
 	_update_connected()
 
-	# The keyboard always works for steering and braking (no MPU yet)
+	# The keyboard always works for steering and braking. Without a key, the tilt steers.
 	steer = Input.get_axis("steer_right", "steer_left")
+	if connected and steer == 0.0:
+		steer = _roll_to_steer(roll)
 	brake = Input.get_action_strength("brake")
 
 	throttle = Input.get_axis("reverse", "accelerate")
@@ -80,6 +88,11 @@ func _update_connected() -> void:
 func _flex_to_throttle(value: int) -> float:
 	var amount := clampf(inverse_lerp(FLEX_FLAT, FLEX_BENT, float(value)), 0.0, 1.0)
 	return amount if amount > 0.1 else 0.0   
+
+
+func _roll_to_steer(degrees: float) -> float:
+	var amount := clampf(inverse_lerp(STEER_START, STEER_FULL, absf(degrees)), 0.0, 1.0)
+	return -signf(degrees) * TILT_RIGHT * amount
 
 
 # ---------- Menus with the ESP32 ----------

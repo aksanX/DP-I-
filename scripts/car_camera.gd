@@ -1,7 +1,7 @@
 extends Camera3D
 # Follows the car smoothly. The camera turns later than the car, so you see the car lean into
-# a turn or a drift, and the view never snaps sideways.
-# Three views (button or C key). The view gets wider at high speed and during nitro, which feels faster.
+# a turn, and the view never snaps sideways.
+# Three views (button or C key). The view gets wider at high speed, which feels faster.
 
 # Each view: position behind the car, tilt in degrees, field of view
 const VIEWS := [
@@ -9,7 +9,7 @@ const VIEWS := [
 	[Vector3(0, 2.0, 6.6), -9.0, 50.0],    # far
 	[Vector3(0, 0.42, -1.95), 0.0, 62.0],  # front bumper
 ]
-const TURN_FOLLOW := 3.5   # how quickly the camera turns with the car. Lower = softer.
+const TURN_FOLLOW := 2.8   # how quickly the camera turns with the car. Lower = softer.
 const SIDE_FOLLOW := 7.0   # how quickly it follows a lane change
 
 var view := 0
@@ -35,7 +35,7 @@ func next_view() -> void:
 func _process(delta: float) -> void:
 	follow(delta)
 	var fast := clampf(car.speed / car.MAX_SPEED, 0.0, 1.0)
-	var extra := 6.0 * fast * fast + (7.0 if car.boosting else 0.0)
+	var extra := 6.0 * fast * fast
 	fov = lerpf(fov, VIEWS[view][2] + extra, 1.0 - exp(-4.0 * delta))
 
 	# A very small shake at high speed

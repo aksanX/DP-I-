@@ -4,7 +4,6 @@
 [ext_resource type="PackedScene" uid="uid://c8t5chtcsjy51" path="res://assets/sports_car.glb" id="2_qt2eu"]
 [ext_resource type="Script" uid="uid://1yfkk3wfc5so" path="res://scripts/car_neon.gd" id="3_neon"]
 [ext_resource type="Script" path="res://scripts/car_camera.gd" id="4_camera"]
-[ext_resource type="Script" path="res://scripts/car_drift_fx.gd" id="5_drift"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_v4ofb"]
 size = Vector3(1.5, 1.05, 3.6)
@@ -50,5 +49,3 @@ omni_range = 9.0
 [node name="Neon" type="Node3D" parent="." unique_id=619088813]
 script = ExtResource("3_neon")
 
-[node name="DriftFx" type="Node3D" parent="."]
-script = ExtResource("5_drift")

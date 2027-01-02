@@ -36,7 +36,7 @@ directional_shadow_max_distance = 60.0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.8, 0.25, 0)
 racer_name = "Black"
 paint_color = Color(0.035, 0.04, 0.05, 1)
-top_speed = 55.9
+top_speed = 54.8
 style = 1
 lane = 2
 
@@ -44,7 +44,7 @@ lane = 2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0.25, 0)
 racer_name = "Silver"
 paint_color = Color(0.55, 0.56, 0.58, 1)
-top_speed = 56.2
+top_speed = 54.4
 style = 0
 lane = 1
 
@@ -52,7 +52,7 @@ lane = 1
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.8, 0.25, 0)
 racer_name = "Blue"
 paint_color = Color(0.02, 0.07, 0.22, 1)
-top_speed = 55.5
+top_speed = 54.0
 style = 2
 lane = 0
 

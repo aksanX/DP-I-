@@ -3,7 +3,7 @@ extends CharacterBody3D
 # Each bot has its own style:
 #   CALM     drives fast and steady
 #   BLOCKER  moves in front of you when you come close from behind
-#   WILD     changes lanes a lot and uses nitro
+#   WILD     changes lanes a lot and sometimes speeds up for a moment
 
 const Tools = preload("res://scripts/build_tools.gd")
 
@@ -14,7 +14,7 @@ const SIDE_SPEED := 4.5        # how fast it moves into another lane
 const LOOK_AHEAD := 30.0       # starts to overtake at this distance
 const SAFE_DISTANCE := 7.0     # brakes if a car in front is closer than this
 const GRAVITY := 20.0
-const CATCH_UP := 10.0         # the most extra speed a bot can use, the same as your nitro
+const CATCH_UP := 4.0          # the most extra speed a bot can use, the same as your slipstream
 const FINAL_PART := 550.0      # metres before the finish where the bots stop planning
 
 @export var racer_name := "Bot"
@@ -29,8 +29,8 @@ var player: Node3D        # race.gd fills this in
 var wait := 0.0           # seconds until it may change lanes again
 var push := 0.0           # sideways push after a bump
 var time := 0.0
-var nitro_time := 0.0     # WILD: seconds left of its nitro
-var next_nitro := 8.0
+var burst_time := 0.0     # WILD: seconds left of its burst of speed
+var next_burst := 8.0
 var next_block := 4.0
 var plan := 10.0          # how far in front of the player it wants to be (- = behind)
 var next_plan := 0.0
@@ -69,7 +69,7 @@ func _physics_process(delta: float) -> void:
 			wanted = minf(wanted, car_ahead.speed + (gap - SAFE_DISTANCE) * 1.2)
 
 	wanted = maxf(wanted, 0.0)
-	speed = move_toward(speed, wanted, (Tools.engine_push(speed, top_speed) + nitro_time * 2.0 if wanted > speed else BRAKE_POWER) * delta)
+	speed = move_toward(speed, wanted, (Tools.engine_push(speed, top_speed) + burst_time * 2.0 if wanted > speed else BRAKE_POWER) * delta)
 	drive(delta)
 
 
@@ -77,7 +77,7 @@ func _physics_process(delta: float) -> void:
 # The plan changes every few seconds, so the places keep changing.
 # In the last part of the race there is no plan: everyone just drives as fast as they can.
 func choose_speed() -> float:
-	var honest := top_speed + sin(time * 0.55 + mood) * 1.5 + (7.0 if nitro_time > 0.0 else 0.0)
+	var honest := top_speed + sin(time * 0.55 + mood) * 1.5 + (3.0 if burst_time > 0.0 else 0.0)
 	if player == null or position.z < finish_z + FINAL_PART:
 		return honest
 	var in_front := player.position.z - position.z   # + means this bot is in front of the player
@@ -116,11 +116,11 @@ func block_player(delta: float) -> void:
 
 
 func be_wild(delta: float) -> void:
-	nitro_time = maxf(nitro_time - delta, 0.0)
-	next_nitro -= delta
-	if next_nitro <= 0.0:
-		nitro_time = 2.2
-		next_nitro = randf_range(11.0, 16.0)
+	burst_time = maxf(burst_time - delta, 0.0)
+	next_burst -= delta
+	if next_burst <= 0.0:
+		burst_time = 2.2
+		next_burst = randf_range(11.0, 16.0)
 	if wait <= -2.0 and randf() < delta * 0.4:   # changes lane just for fun
 		change_lane()
 

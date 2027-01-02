@@ -1,5 +1,5 @@
 extends "res://scripts/hud.gd"
-# Procheta's HUD (hud.gd) in the city: the same speedometer, buttons, nitro, racer list and
+# Procheta's HUD (hud.gd) in the city: the same speedometer, buttons, racer list and
 # pause menu. What changes:
 #   - the racer list is sorted by metres left to the finish along the streets
 #   - a GPS line under the timer tells you where to turn: "TURN RIGHT  120 m"
@@ -80,7 +80,7 @@ func show_racers() -> void:
 	var metres := {}
 	for car in cars:
 		var finished: int = race.finished_bots.find(car)
-		metres[car] = -1000.0 + finished if finished >= 0 else City.remaining(car.global_position)
+		metres[car] = -1000.0 + finished if finished >= 0 else race.metres_left(car)
 	cars.sort_custom(func(a, b): return metres[a] < metres[b])
 	for i in cars.size():
 		var you := cars[i] == player

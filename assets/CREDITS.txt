@@ -20,3 +20,13 @@ Concrete photo (textures/concrete_*.jpg)
 https://ambientcg.com
 Licence: CC0
 Changes: made smaller
+
+Title font (fonts/Kanit-BlackItalic.ttf)
+"Kanit" by Cadson Demak
+https://fonts.google.com/specimen/Kanit
+Licence: SIL Open Font License (fonts/Kanit-OFL.txt)
+
+Menu font (fonts/BarlowCondensed-SemiBoldItalic.ttf)
+"Barlow" by The Barlow Project Authors
+https://fonts.google.com/specimen/Barlow+Condensed
+Licence: SIL Open Font License (fonts/BarlowCondensed-OFL.txt)

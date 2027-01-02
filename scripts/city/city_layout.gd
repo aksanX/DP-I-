@@ -14,6 +14,11 @@ const ROAD := Tools.HALF_WIDTH * 2.0 + 0.4       # 14.4 m wide, the same as the 
 const BLOCK := Tools.PIECE_LENGTH                # 200 m of street between two crossings
 const STEP := BLOCK + ROAD                       # 214.4 m from the middle of one crossing to the next
 
+# Crossings have round corners, like a real race track. The guard rail follows a circle of this size.
+const CORNER := 22.0
+const CORNER_START := Tools.HALF_WIDTH + CORNER   # the curve begins this far before the middle of a crossing
+const ROUTE_CURVE := 26.0                         # the curve that the cars follow in the middle of the road
+
 # The race route: start at the first crossing, turn at each of the next ones, finish on the last street
 const ROUTE: Array[Vector2i] = [Vector2i(0, 0), Vector2i(0, 2), Vector2i(2, 2), Vector2i(2, 3), Vector2i(4, 3)]
 const FINISH_BEFORE_END := 80.0   # the finish line is this far before the last crossing
@@ -132,7 +137,29 @@ static func _part(s: float) -> int:
 	return _points.size() - 2
 
 
+# The corner of the route that s is in, or -1. A corner begins and ends ROUTE_CURVE metres around a point.
+static func _corner_at(s: float) -> int:
+	_build_route()
+	for i in range(1, _points.size() - 1):
+		if absf(s - _lengths[i]) < ROUTE_CURVE:
+			return i
+	return -1
+
+
+# The middle of the circle that corner i follows, and the directions into and out of the corner
+static func _corner_circle(i: int) -> Array[Vector3]:
+	var before := (_points[i] - _points[i - 1]).normalized()
+	var after := (_points[i + 1] - _points[i]).normalized()
+	return [_points[i] - before * ROUTE_CURVE + after * ROUTE_CURVE, before, after]
+
+
 static func route_direction(s: float) -> Vector3:
+	var corner := _corner_at(s)
+	if corner >= 0:
+		# In a corner the direction turns evenly from the old street to the new one
+		var circle := _corner_circle(corner)
+		var turn := (s - _lengths[corner] + ROUTE_CURVE) / (2.0 * ROUTE_CURVE) * PI / 2.0
+		return circle[1] * cos(turn) + circle[2] * sin(turn)
 	var i := _part(s)
 	return (_points[i + 1] - _points[i]).normalized()
 
@@ -144,15 +171,37 @@ static func route_right(s: float) -> Vector3:
 # A point on the route, s metres from the start, moved sideways by offset metres (+ = right).
 # Past the finish the line just keeps going straight.
 static func route_point(s: float, offset := 0.0) -> Vector3:
+	var corner := _corner_at(s)
+	if corner >= 0:
+		var circle := _corner_circle(corner)
+		var turn := (s - _lengths[corner] + ROUTE_CURVE) / (2.0 * ROUTE_CURVE) * PI / 2.0
+		var on_circle := circle[0] + (circle[1] * sin(turn) - circle[2] * cos(turn)) * ROUTE_CURVE
+		return on_circle + route_right(s) * offset
 	var i := _part(maxf(s, 0.0))
 	var direction := (_points[i + 1] - _points[i]).normalized()
 	return _points[i] + direction * (s - _lengths[i]) + direction.cross(Vector3.UP) * offset
 
 
+# If a position is in a corner of the route: how far along the route it is. Otherwise -1.
+static func _corner_progress(place: Vector3) -> float:
+	_build_route()
+	for i in range(1, _points.size() - 1):
+		if place.distance_to(_points[i]) > ROUTE_CURVE * 1.5:
+			continue
+		var circle := _corner_circle(i)
+		var from_middle := Vector3(place.x - circle[0].x, 0.0, place.z - circle[0].z)
+		var turn := atan2(from_middle.dot(circle[1]), from_middle.dot(-circle[2]))
+		if turn > 0.0 and turn < PI / 2.0 and absf(from_middle.length() - ROUTE_CURVE) < 8.5:
+			return _lengths[i] - ROUTE_CURVE + turn / (PI / 2.0) * 2.0 * ROUTE_CURVE
+	return -1.0
+
+
 # How far along the route a position is. guess is the last answer, so a car near a corner
 # does not jump between the street it is leaving and the street it is turning into.
 static func route_progress(place: Vector3, guess := -1.0) -> float:
-	_build_route()
+	var in_corner := _corner_progress(place)
+	if in_corner >= 0.0 and (guess < 0.0 or absf(in_corner - guess) < 60.0):
+		return in_corner
 	var best := 0.0
 	var best_cost := INF
 	for i in _points.size() - 1:
@@ -234,6 +283,9 @@ static func _direct(a: Vector2i, b: Vector2i, t: float) -> float:
 
 # Metres left to the finish from anywhere in the city, along the shortest open way
 static func remaining(place: Vector3) -> float:
+	var in_corner := _corner_progress(place)
+	if in_corner >= 0.0:
+		return route_length() - in_corner
 	var where := locate(place)
 	var d := _distances()
 	var t: float = where[2]

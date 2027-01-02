@@ -18,6 +18,8 @@ var state := State.COUNTDOWN
 var countdown := 3.99
 var time_left := RACE_TIME
 var start_z := 0.0
+var result_time := 0.0      # seconds the result has been on the screen
+var button_ready := false   # after the race: the ESP32 button was let go, so the next press counts
 var gas_time := 99.0   # seconds since the gas was pressed down
 var bots: Array[Node] = []
 var finished_bots: Array[Node] = []
@@ -55,6 +57,16 @@ func _physics_process(delta: float) -> void:
 			if time_left < RACE_TIME - 1.0:
 				big_label.text = ""   # hide "GO!" after one second
 			check_finish()
+		_:
+			# The ESP32 button starts the race again, like R. It is also the gas,
+			# so wait until the player has seen the result and let go of the button.
+			result_time += delta
+			if InputManager.connected and result_time > 2.0:
+				if InputManager.button == 0:
+					button_ready = true
+				elif button_ready:
+					button_ready = false
+					get_tree().reload_current_scene()
 	show_numbers()
 
 
@@ -98,7 +110,7 @@ func end_race(new_state: State, title: String, details: String) -> void:
 	for bot in bots:
 		bot.can_drive = false
 	big_label.text = title
-	small_label.text = details + "\nPress R to race again"
+	small_label.text = details + "\n" + ("Press the button" if InputManager.connected else "Press R") + " to race again"
 
 
 func distance_of(car: Node3D) -> float:

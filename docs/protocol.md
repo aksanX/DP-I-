@@ -47,7 +47,7 @@ rest of the game three values:
 | Name | Range | Comes from |
 |---|---|---|
 | `InputManager.throttle` | −1 (reverse) to 1 (forward) | Keyboard W/S first. If neither is pressed and the ESP32 is connected: the larger of the flex throttle and the button (pressed = full throttle). |
-| `InputManager.steer` | −1 (right) to 1 (left) | Keyboard only for now. MPU tilt later. |
+| `InputManager.steer` | −1 (right) to 1 (left) | Keyboard A/D first. If neither is pressed and the ESP32 is connected: `roll`. |
 | `InputManager.brake` | 0 to 1 | Keyboard only (Space) |
 | `InputManager.connected` | true / false | `true` while messages arrive; `false` after 0.5 s without one |
 
@@ -65,6 +65,26 @@ and `roll`, for debug screens such as `tests/input_test.tscn`.
 Throttle under 0.1 counts as 0, so a sensor that is nearly flat doesn't creep the car
 forward. `FLEX_FLAT` and `FLEX_BENT` are at the top of `input_manager.gd`. Update them
 from the measured readings in `docs/sensor-readings.md`.
+
+The device has no brake. So while the ESP32 is connected, a straight sensor slows the car down firmly
+(`DEVICE_SLOWDOWN` in `scripts/car.gd`). Straighten your finger before a corner.
+
+### Roll → steering
+
+| Roll | Steering |
+|---|---|
+| less than `STEER_START` = 6° | 0, drive straight |
+| in between | grows in a straight line |
+| `STEER_FULL` = 30° or more | fully turned |
+
+`roll` is positive when the device is tilted to the right. If the real board gives the opposite
+sign, change `TILT_RIGHT` at the top of `input_manager.gd` to `-1.0`. While the firmware still
+sends `0.0`, only the keyboard steers.
+
+### After the race
+
+Press the button to race again (the same as R). It works 2 seconds after the finish, and a button that
+is still held from driving is ignored until it is released.
 
 ### Menus
 

@@ -1,0 +1,143 @@
+[gd_scene load_steps=20 format=3]
+
+[ext_resource type="Script" path="res://scripts/street/street_track.gd" id="1_track"]
+[ext_resource type="PackedScene" path="res://scenes/car.tscn" id="2_car"]
+[ext_resource type="Script" path="res://scripts/street/street_car.gd" id="3_city_car"]
+[ext_resource type="PackedScene" path="res://scenes/bot_car.tscn" id="4_bot"]
+[ext_resource type="Script" path="res://scripts/street/street_bot.gd" id="5_city_bot"]
+[ext_resource type="Script" path="res://scripts/street/street_race.gd" id="6_race"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="7_hud"]
+[ext_resource type="Script" path="res://scripts/street/street_hud.gd" id="8_city_hud"]
+[ext_resource type="Script" path="res://scripts/street/street_map.gd" id="9_city_map"]
+[ext_resource type="Script" path="res://scripts/smooth.gd" id="10_smooth"]
+[ext_resource type="Shader" path="res://assets/night_sky.gdshader" id="11_sky_shader"]
+[ext_resource type="Texture2D" path="res://assets/textures/night_sky.hdr" id="12_sky"]
+
+[ext_resource type="Script" path="res://scripts/street/street_zombies.gd" id="13_zombies"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
+shader = ExtResource("11_sky_shader")
+shader_parameter/photo = ExtResource("12_sky")
+shader_parameter/brightness = 0.34
+
+[sub_resource type="Sky" id="Sky_night"]
+sky_material = SubResource("ShaderMaterial_sky")
+
+[sub_resource type="Environment" id="Environment_night"]
+background_mode = 2
+background_energy_multiplier = 1.0
+sky = SubResource("Sky_night")
+ambient_light_source = 3
+ambient_light_energy = 2.6
+reflected_light_source = 2
+tonemap_mode = 3
+tonemap_exposure = 1.2
+glow_enabled = true
+glow_intensity = 0.5
+fog_enabled = true
+fog_light_color = Color(0.19, 0.21, 0.24, 1)
+fog_density = 0.005
+fog_aerial_perspective = 0.5
+fog_sky_affect = 0.0
+
+[sub_resource type="LabelSettings" id="LabelSettings_big"]
+font_size = 96
+outline_size = 14
+outline_color = Color(0, 0, 0, 0.7)
+
+[sub_resource type="LabelSettings" id="LabelSettings_small"]
+font_size = 34
+outline_size = 8
+outline_color = Color(0, 0, 0, 0.7)
+
+[node name="Street" type="Node3D"]
+
+[node name="StreetTrack" type="Node3D" parent="."]
+script = ExtResource("1_track")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_night")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.819152, 0.353129, -0.451984, 0, 0.788011, 0.615661, 0.573576, 0.50432, -0.645501, 0, 0, 0)
+light_color = Color(0.68, 0.76, 0.9, 1)
+light_energy = 0.5
+shadow_enabled = true
+directional_shadow_max_distance = 60.0
+
+[node name="Car" parent="." instance=ExtResource("2_car")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 0.25, -40)
+script = ExtResource("3_city_car")
+
+[node name="Bot1" parent="." instance=ExtResource("4_bot")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.8, 0.25, -40)
+script = ExtResource("5_city_bot")
+racer_name = "Black"
+paint_color = Color(0.035, 0.04, 0.05, 1)
+top_speed = 55.7
+style = 1
+lane = 2
+
+[node name="Bot2" parent="." instance=ExtResource("4_bot")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0.25, -40)
+script = ExtResource("5_city_bot")
+racer_name = "Silver"
+paint_color = Color(0.55, 0.56, 0.58, 1)
+top_speed = 55.3
+style = 0
+lane = 1
+
+[node name="Bot3" parent="." instance=ExtResource("4_bot")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.8, 0.25, -40)
+script = ExtResource("5_city_bot")
+racer_name = "Blue"
+paint_color = Color(0.02, 0.07, 0.22, 1)
+top_speed = 55.0
+style = 2
+lane = 0
+
+[node name="Race" type="Node3D" parent="." node_paths=PackedStringArray("player")]
+script = ExtResource("6_race")
+player = NodePath("../Car")
+
+[node name="Screen" type="CanvasLayer" parent="Race"]
+
+[node name="Timer" type="Label" parent="Race/Screen"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -100.0
+offset_top = 16.0
+offset_right = 100.0
+offset_bottom = 66.0
+label_settings = SubResource("LabelSettings_small")
+horizontal_alignment = 1
+
+[node name="Big" type="Label" parent="Race/Screen"]
+anchor_top = 0.16
+anchor_right = 1.0
+anchor_bottom = 0.16
+offset_bottom = 130.0
+label_settings = SubResource("LabelSettings_big")
+horizontal_alignment = 1
+
+[node name="Small" type="Label" parent="Race/Screen"]
+anchor_top = 0.38
+anchor_right = 1.0
+anchor_bottom = 0.38
+offset_bottom = 110.0
+label_settings = SubResource("LabelSettings_small")
+horizontal_alignment = 1
+
+[node name="HUD" parent="." node_paths=PackedStringArray("race", "player") instance=ExtResource("7_hud")]
+script = ExtResource("8_city_hud")
+race = NodePath("../Race")
+player = NodePath("../Car")
+
+[node name="Map" parent="HUD"]
+script = ExtResource("9_city_map")
+
+[node name="Smooth" type="CanvasLayer" parent="."]
+script = ExtResource("10_smooth")
+
+[node name="ZombieSpawner" type="Node3D" parent="."]
+script = ExtResource("13_zombies")

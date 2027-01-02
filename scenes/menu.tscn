@@ -1,6 +1,18 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/menu.gd" id="1_menu"]
+[ext_resource type="Script" path="res://scripts/menu_show.gd" id="2_show"]
+[ext_resource type="Script" path="res://scripts/menu_title.gd" id="3_title"]
+[ext_resource type="PackedScene" path="res://scenes/track.tscn" id="4_track"]
+[ext_resource type="FontFile" path="res://assets/fonts/BarlowCondensed-SemiBoldItalic.ttf" id="5_font"]
+[ext_resource type="Script" path="res://scripts/smooth.gd" id="6_smooth"]
+
+[sub_resource type="Gradient" id="Gradient_shade"]
+offsets = PackedFloat32Array(0, 0.35, 0.75)
+colors = PackedColorArray(0, 0, 0, 0.82, 0, 0, 0, 0.5, 0, 0, 0, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_shade"]
+gradient = SubResource("Gradient_shade")
 
 [node name="Menu" type="Control"]
 layout_mode = 3
@@ -9,84 +21,186 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 script = ExtResource("1_menu")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Show" type="Node3D" parent="."]
+script = ExtResource("2_show")
+
+[node name="Track" parent="Show" instance=ExtResource("4_track")]
+
+[node name="Moon" type="DirectionalLight3D" parent="Show"]
+transform = Transform3D(-0.819152, 0.353129, -0.451984, 0, 0.788011, 0.615661, 0.573576, 0.50432, -0.645501, 0, 0, 0)
+light_color = Color(0.68, 0.76, 0.9, 1)
+light_energy = 0.5
+shadow_enabled = true
+directional_shadow_max_distance = 40.0
+
+[node name="Camera" type="Camera3D" parent="Show"]
+current = true
+fov = 42.0
+
+[node name="Shade" type="TextureRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.02, 0.03, 0.03, 1)
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_shade")
+expand_mode = 1
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="BarTop" type="ColorRect" parent="."]
 layout_mode = 1
-anchors_preset = 15
+anchor_top = 0.0
+anchor_right = 1.0
+anchor_bottom = 0.0
+offset_top = 0.0
+offset_bottom = 38.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="BarBottom" type="ColorRect" parent="."]
+layout_mode = 1
+anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+offset_top = -38.0
+offset_bottom = 0.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
 
-[node name="Box" type="VBoxContainer" parent="Center"]
-layout_mode = 2
-theme_override_constants/separation = 14
+[node name="Title" type="Control" parent="."]
+layout_mode = 1
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 64.0
+offset_top = -258.0
+offset_right = 704.0
+offset_bottom = -68.0
+mouse_filter = 2
+script = ExtResource("3_title")
 
-[node name="Title" type="Label" parent="Center/Box"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.85, 0.12, 0.1, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 12
-theme_override_font_sizes/font_size = 96
-text = "BLITZ29"
-horizontal_alignment = 1
+[node name="Tagline" type="Label" parent="."]
+layout_mode = 1
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 74.0
+offset_top = -76.0
+offset_right = 674.0
+offset_bottom = -40.0
+theme_override_colors/font_color = Color(0.86, 0.87, 0.9, 1)
+theme_override_fonts/font = ExtResource("5_font")
+theme_override_font_sizes/font_size = 27
+text = "REACH THE END BEFORE THE TIME RUNS OUT"
 
-[node name="Subtitle" type="Label" parent="Center/Box"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.7, 0.72, 0.7, 1)
-theme_override_font_sizes/font_size = 20
-text = "Reach the end of the road before the time runs out"
-horizontal_alignment = 1
+[node name="Press" type="Button" parent="."]
+layout_mode = 1
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 66.0
+offset_top = 30.0
+offset_right = 486.0
+offset_bottom = 86.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = ExtResource("5_font")
+theme_override_font_sizes/font_size = 38
+text = "PRESS ANY KEY"
+alignment = 0
 
-[node name="Gap" type="Control" parent="Center/Box"]
-custom_minimum_size = Vector2(0, 24)
-layout_mode = 2
+[node name="Choices" type="Control" parent="."]
+layout_mode = 1
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 64.0
+offset_top = -14.0
+offset_right = 484.0
+offset_bottom = 286.0
+mouse_filter = 2
 
-[node name="Choose" type="Label" parent="Center/Box"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.9, 0.9, 0.88, 1)
-theme_override_font_sizes/font_size = 22
-text = "CHOOSE DIFFICULTY"
-horizontal_alignment = 1
-
-[node name="Easy" type="Button" parent="Center/Box"]
-custom_minimum_size = Vector2(320, 56)
-layout_mode = 2
-size_flags_horizontal = 4
-theme_override_font_sizes/font_size = 26
+[node name="Easy" type="Button" parent="Choices"]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 0.0
+offset_right = 342.0
+offset_bottom = 56.0
+theme_override_colors/font_color = Color(0.92, 0.92, 0.95, 1)
+theme_override_fonts/font = ExtResource("5_font")
+theme_override_font_sizes/font_size = 36
 text = "EASY"
+alignment = 0
 
-[node name="Normal" type="Button" parent="Center/Box"]
-custom_minimum_size = Vector2(320, 56)
-layout_mode = 2
-size_flags_horizontal = 4
-theme_override_font_sizes/font_size = 26
+[node name="Normal" type="Button" parent="Choices"]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 68.0
+offset_right = 342.0
+offset_bottom = 124.0
+theme_override_colors/font_color = Color(0.92, 0.92, 0.95, 1)
+theme_override_fonts/font = ExtResource("5_font")
+theme_override_font_sizes/font_size = 36
 text = "NORMAL"
+alignment = 0
 
-[node name="Hard" type="Button" parent="Center/Box"]
-custom_minimum_size = Vector2(320, 56)
-layout_mode = 2
-size_flags_horizontal = 4
-theme_override_font_sizes/font_size = 26
+[node name="Hard" type="Button" parent="Choices"]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 136.0
+offset_right = 342.0
+offset_bottom = 192.0
+theme_override_colors/font_color = Color(0.92, 0.92, 0.95, 1)
+theme_override_fonts/font = ExtResource("5_font")
+theme_override_font_sizes/font_size = 36
 text = "HARD"
+alignment = 0
 
-[node name="Gap2" type="Control" parent="Center/Box"]
-custom_minimum_size = Vector2(0, 12)
-layout_mode = 2
-
-[node name="Quit" type="Button" parent="Center/Box"]
-custom_minimum_size = Vector2(200, 44)
-layout_mode = 2
-size_flags_horizontal = 4
-theme_override_font_sizes/font_size = 20
+[node name="Quit" type="Button" parent="Choices"]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 212.0
+offset_right = 212.0
+offset_bottom = 254.0
+theme_override_colors/font_color = Color(0.92, 0.92, 0.95, 1)
+theme_override_fonts/font = ExtResource("5_font")
+theme_override_font_sizes/font_size = 25
 text = "QUIT"
+alignment = 0
+
+[node name="Hint" type="Label" parent="Choices"]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 262.0
+offset_right = 420.0
+offset_bottom = 290.0
+theme_override_colors/font_color = Color(0.72, 0.74, 0.78, 1)
+theme_override_fonts/font = ExtResource("5_font")
+theme_override_font_sizes/font_size = 20
+text = "ARROWS: MOVE     ENTER: SELECT"
+
+[node name="Black" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Loading" type="Label" parent="Black"]
+visible = false
+layout_mode = 1
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -260.0
+offset_top = -84.0
+offset_right = -48.0
+offset_bottom = -44.0
+theme_override_fonts/font = ExtResource("5_font")
+theme_override_font_sizes/font_size = 30
+text = "LOADING..."
+horizontal_alignment = 2
+
+[node name="Smooth" type="CanvasLayer" parent="."]
+script = ExtResource("6_smooth")

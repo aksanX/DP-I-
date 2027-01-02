@@ -11,6 +11,7 @@ const SCENERY = preload("res://scripts/scenery.gd")
 const HORROR = preload("res://scripts/horror.gd")
 const BUILDINGS = preload("res://scripts/city/city_buildings.gd")
 const FAR_VIEW = preload("res://scripts/city/city_far_view.gd")
+const Rails = preload("res://scripts/city/city_rails.gd")
 const ROAD_SHADER = preload("res://assets/city_road.gdshader")
 
 # How far away things are still drawn. The fog hides them before that.
@@ -23,10 +24,19 @@ var time := 0.0
 var concrete: StandardMaterial3D
 var stripes: StandardMaterial3D
 var lamp_glass: StandardMaterial3D
+var steel: StandardMaterial3D
+var post: Mesh
+var reflector: Mesh
+var dirt: StandardMaterial3D    # the dusty ground
+var paint: StandardMaterial3D   # the white line along the curves
 
 
 func _ready() -> void:
 	make_barrier_materials()
+	steel = SCENERY.rail_steel()
+	post = SCENERY.rail_post(steel)
+	reflector = SCENERY.rail_reflector()
+	paint = Tools.make_material(Color(0.4, 0.39, 0.36))
 	var street_road := make_road_material(true)
 	var crossing_road := make_road_material(false)
 	add_ground()
@@ -71,7 +81,7 @@ func add_ground() -> void:
 	ground.add_child(shape)
 
 	# The same dusty ground as the highway (track.tscn)
-	var dirt := StandardMaterial3D.new()
+	dirt = StandardMaterial3D.new()
 	dirt.albedo_color = Color(0.5, 0.42, 0.32)
 	dirt.albedo_texture = preload("res://assets/textures/asphalt_color.jpg")
 	dirt.normal_enabled = true
@@ -122,18 +132,34 @@ func add_street(a: Vector2i, b: Vector2i, number: int, material: Material) -> vo
 	road.position.y = 0.02
 	street.add_child(road)
 
-	# Rails on both sides keep the cars on the street. They stop at the crossings.
-	var rails := StaticBody3D.new()
+	# Rails on both sides keep the cars on the street. Where a corner is round, the rail stops
+	# earlier, and add_crossing() continues it in a curve.
+	var direction := b - a
+	var half := City.BLOCK / 2.0
+	var right_cell := Vector2i(direction.y, -direction.x)   # the grid direction on the right of this street
+	var cut := Vector4(
+		round_corner(b, direction, -right_cell), round_corner(b, direction, right_cell),
+		round_corner(a, -direction, -right_cell), round_corner(a, -direction, right_cell))
+	road.set_instance_shader_parameter("no_edge", cut)
+	var rails := Node3D.new()
 	street.add_child(rails)
-	for side in [-1.0, 1.0]:
-		var shape := CollisionShape3D.new()
-		shape.shape = BoxShape3D.new()
-		shape.shape.size = Vector3(1.0, 3.0, City.BLOCK)
-		shape.position = Vector3(side * (Tools.HALF_WIDTH + 0.5), 1.5, 0.0)
-		rails.add_child(shape)
+	var left := Vector3(-Tools.HALF_WIDTH, 0.0, 0.0)
+	var right := Vector3(Tools.HALF_WIDTH, 0.0, 0.0)
+	# From the start (+z) to the end (-z) of the street
+	Rails.add_rail(rails, [left + Vector3.BACK * (half - cut.z), left + Vector3.FORWARD * (half - cut.x)], -1.0, steel, reflector, post)
+	Rails.add_rail(rails, [right + Vector3.BACK * (half - cut.w), right + Vector3.FORWARD * (half - cut.y)], 1.0, steel, reflector, post)
+	limit_range(rails, SCENERY_RANGE)
 
 	var scenery := Node3D.new()
 	scenery.set_script(SCENERY)
+	scenery.with_rails = false
+	scenery.no_grass = func(side: float, x: float, z: float) -> bool:
+		# Is this spot on the wide asphalt of a round corner?
+		var gap := (cut.y if side > 0.0 else cut.x) if z < 0.0 else (cut.w if side > 0.0 else cut.z)
+		var into := gap - (half - absf(z))   # metres past the point where the curve starts
+		if into <= 0.0:
+			return false
+		return x < City.CORNER_START - sqrt(maxf(City.CORNER * City.CORNER - into * into, 0.0)) + 0.7
 	street.add_child(scenery)
 	limit_range(scenery, SCENERY_RANGE)
 
@@ -143,9 +169,18 @@ func add_street(a: Vector2i, b: Vector2i, number: int, material: Material) -> vo
 	limit_range(mist, MIST_RANGE)
 
 	if City.is_closed(a, b):
-		var direction := (end - start).normalized()
-		add_barrier(start + direction * (City.ROAD / 2.0 + 2.0), direction)
-		add_barrier(end - direction * (City.ROAD / 2.0 + 2.0), -direction)
+		# The barricades stand just behind the round corners
+		var along := (end - start).normalized()
+		add_barrier(start + along * (City.CORNER_START + 2.0), along)
+		add_barrier(end - along * (City.CORNER_START + 2.0), -along)
+
+
+# How many metres before the crossing the rail has to stop, because the corner on that side is round.
+# out is the direction of the street towards the crossing, side is the side of the street.
+func round_corner(cell: Vector2i, out: Vector2i, side: Vector2i) -> float:
+	var around_corner := City.inside(cell + side)                                 # a street goes off on that side
+	var city_edge := not City.inside(cell + side) and not City.inside(cell + out)   # outside of a bend
+	return City.CORNER_START - City.ROAD / 2.0 if around_corner or city_edge else 0.0
 
 
 func add_crossing(cell: Vector2i, material: Material) -> void:
@@ -156,11 +191,87 @@ func add_crossing(cell: Vector2i, material: Material) -> void:
 	road.position = City.crossing(cell) + Vector3(0.0, 0.02, 0.0)
 	add_child(road)
 
-	# At the edge of the city, a barricade closes every side that leads out
+	var corners := Node3D.new()
+	corners.position = City.crossing(cell)
+	add_child(corners)
+	for x: float in [-1.0, 1.0]:
+		for z: float in [-1.0, 1.0]:
+			# In the grid, row numbers grow towards -Z
+			var x_open := City.inside(cell + Vector2i(int(x), 0))
+			var z_open := City.inside(cell + Vector2i(0, -int(z)))
+			if x_open and z_open:
+				add_round_corner(corners, x, z, material)
+			elif not x_open and not z_open:
+				add_outer_bend(corners, -x, -z)
+
+	# At the edge of the city, where a street ends in front of the edge road, the rail goes
+	# straight on, and a barricade with lamps stands behind it
 	for side in City.SIDES:
-		if not City.inside(cell + side):
+		var across := Vector2i(side.y, side.x)
+		if not City.inside(cell + side) and City.inside(cell + across) and City.inside(cell - across):
 			var direction := Vector3(side.x, 0.0, -side.y)
-			add_barrier(City.crossing(cell) + direction * (City.ROAD / 2.0 + 0.5), direction)
+			var along := direction.cross(Vector3.UP) * City.ROAD / 2.0
+			Rails.add_rail(corners, [direction * Tools.HALF_WIDTH - along, direction * Tools.HALF_WIDTH + along], -1.0, steel, reflector, post)
+			Rails.add_line(corners, [direction * (Tools.HALF_WIDTH - 0.7) - along, direction * (Tools.HALF_WIDTH - 0.7) + along], paint)
+			add_barrier(City.crossing(cell) + direction * (City.ROAD / 2.0 + 1.4), direction)
+	limit_range(corners, SCENERY_RANGE)
+
+
+# A soft corner between two streets: the rail goes around in a quarter circle, and the
+# road gets wider there. x and z (+1 or -1) say which of the four corners it is.
+func add_round_corner(parent: Node3D, x: float, z: float, material: Material) -> void:
+	var middle := Vector3(x, 0.0, z) * City.CORNER_START
+	# From the street along z to the street along x
+	var from := atan2(0.0, -x)
+	var to := from + angle_difference(from, atan2(-z, 0.0))
+	var rail := Rails.curve(middle, City.CORNER, from, to)
+	Rails.add_rail(parent, rail, curve_side(rail, middle), steel, reflector, post)
+	Rails.add_line(parent, Rails.curve(middle, City.CORNER + 0.7, from, to), paint)
+
+	# Asphalt between the crossing and the curve. It lies a tiny bit under the streets.
+	add_fan(parent, Vector3(x, 0.0, z) * City.ROAD / 2.0, Rails.curve(middle, City.CORNER - 0.3, from, to), material, 0.015)
+
+
+# A flat piece of ground between one point and a curve
+func add_fan(parent: Node3D, tip: Vector3, edge: PackedVector3Array, material: Material, height: float) -> void:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_normal(Vector3.UP)
+	tool.set_tangent(Plane(1.0, 0.0, 0.0, 1.0))
+	for i in edge.size() - 1:
+		var a := edge[i]
+		var b := edge[i + 1]
+		if (a - tip).cross(b - tip).y > 0.0:   # every triangle has to face up
+			var swap := a
+			a = b
+			b = swap
+		for corner: Vector3 in [tip, a, b]:
+			tool.add_vertex(corner)
+	tool.set_material(material)
+	var piece := MeshInstance3D.new()
+	piece.mesh = tool.commit()
+	piece.position.y = height
+	parent.add_child(piece)
+
+
+# The outside of a bend at a corner of the city: one wide curve from street to street.
+# x and z point to the two streets.
+func add_outer_bend(parent: Node3D, x: float, z: float) -> void:
+	var middle := Vector3(x, 0.0, z) * City.CORNER_START
+	var from := atan2(0.0, -x)
+	var to := from + angle_difference(from, atan2(-z, 0.0))
+	var size := City.CORNER + Tools.HALF_WIDTH * 2.0
+	var rail := Rails.curve(middle, size, from, to, 20)
+	Rails.add_rail(parent, rail, -curve_side(rail, middle), steel, reflector, post)
+	Rails.add_line(parent, Rails.curve(middle, size - 0.7, from, to, 20), paint)
+	# Dusty ground covers the old square corner of the road behind the rail
+	add_fan(parent, Vector3(x, 0.0, z) * -(Tools.HALF_WIDTH + 1.0), Rails.curve(middle, size + 0.3, from, to, 20), dirt, 0.04)
+
+
+# +1 or -1 for add_rail(), for a rail with the road on the outside of the circle
+func curve_side(points: PackedVector3Array, middle: Vector3) -> float:
+	var away := (points[1] - points[0]).cross(Vector3.UP)
+	return signf(away.dot(middle - points[0]))
 
 
 func add_block(cell: Vector2i, number: int) -> void:

@@ -4,15 +4,23 @@ extends Node3D
 
 const Tools = preload("res://scripts/build_tools.gd")
 const LAMP_GAP := 50.0       # metres between street lamps
+# The side view of a real highway rail: a wavy steel sheet. x = depth, y = height.
+const RAIL_WAVE: Array[Vector2] = [
+	Vector2(0.0, 0.42), Vector2(0.06, 0.46), Vector2(0.06, 0.52), Vector2(0.0, 0.57),
+	Vector2(0.0, 0.6), Vector2(0.06, 0.65), Vector2(0.06, 0.71), Vector2(0.0, 0.75),
+]
 const GRASS_PER_METRE := 12  # tufts of grass for each metre of road
 
 var random := RandomNumberGenerator.new()
 var broken_lamp: SpotLight3D
+var with_rails := true          # the city builds its own rails, with curved corners
+var no_grass := Callable()      # the city keeps its wide corners free of grass
 
 
 func _ready() -> void:
 	random.seed = 29 + Tools.piece_number(self)   # same seed = same road every time
-	add_guard_rails()
+	if with_rails:
+		add_guard_rails()
 	add_street_lamps()
 	add_grass()
 
@@ -23,27 +31,36 @@ func _process(_delta: float) -> void:
 		broken_lamp.visible = randf() < 0.75
 
 
-func add_guard_rails() -> void:
+static func rail_steel() -> StandardMaterial3D:
 	var steel := Tools.make_material(Color(0.42, 0.43, 0.44))
 	steel.metallic = 0.75
 	steel.roughness = 0.5
 	steel.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return steel
 
-	# The side view of a real highway rail: a wavy steel sheet. x = depth, y = height.
-	var wave: Array[Vector2] = [
-		Vector2(0.0, 0.42), Vector2(0.06, 0.46), Vector2(0.06, 0.52), Vector2(0.0, 0.57),
-		Vector2(0.0, 0.6), Vector2(0.06, 0.65), Vector2(0.06, 0.71), Vector2(0.0, 0.75),
-	]
+
+static func rail_post(steel: Material) -> Mesh:
 	var post := BoxMesh.new()
 	post.size = Vector3(0.1, 0.75, 0.14)
 	post.material = steel
+	return post
+
+
+static func rail_reflector() -> Mesh:
 	var reflector := BoxMesh.new()
 	reflector.size = Vector3(0.02, 0.07, 0.07)
 	reflector.material = Tools.make_material(Color(0.9, 0.35, 0.05))
 	reflector.material.emission_enabled = true
 	reflector.material.emission = Color(1.0, 0.35, 0.05)
 	reflector.material.emission_energy_multiplier = 0.9
+	return reflector
 
+
+func add_guard_rails() -> void:
+	var steel := rail_steel()
+	var post := rail_post(steel)
+	var reflector := rail_reflector()
+	var wave := RAIL_WAVE
 	var posts: Array[Transform3D] = []
 	var reflectors: Array[Transform3D] = []
 	for side in [-1.0, 1.0]:
@@ -142,5 +159,7 @@ func add_grass() -> void:
 		var x := Tools.HALF_WIDTH + 0.7 + 9.0 * pow(random.randf(), 1.6)   # more grass close to the road
 		var z := random.randf_range(-0.5, 0.5) * Tools.PIECE_LENGTH
 		var turn := Basis(Vector3.UP, random.randf_range(0.0, TAU)).scaled(Vector3.ONE * random.randf_range(0.5, 1.3))
+		if no_grass.is_valid() and no_grass.call(side, x, z):
+			continue
 		places.append(Transform3D(turn, Vector3(side * x, 0.0, z)))
 	Tools.add_copies(self, tuft, places)

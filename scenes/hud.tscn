@@ -43,7 +43,7 @@ offset_top = 18
 offset_right = 210
 offset_bottom = 62
 script = ExtResource("2")
-icon = 5
+icon = 4
 
 [node name="Camera" type="Control" parent="."]
 layout_mode = 3
@@ -56,7 +56,7 @@ offset_top = 18
 offset_right = 262
 offset_bottom = 62
 script = ExtResource("2")
-icon = 6
+icon = 5
 
 [node name="Lights" type="Control" parent="."]
 layout_mode = 3
@@ -69,7 +69,7 @@ offset_top = 18
 offset_right = 314
 offset_bottom = 62
 script = ExtResource("2")
-icon = 7
+icon = 6
 
 [node name="Left" type="Control" parent="."]
 layout_mode = 3
@@ -126,33 +126,6 @@ offset_bottom = -24
 script = ExtResource("2")
 icon = 3
 action = "brake"
-
-[node name="Nitro" type="Control" parent="."]
-layout_mode = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -102
-offset_top = -256
-offset_right = -30
-offset_bottom = -184
-script = ExtResource("2")
-icon = 4
-fill = 1.0
-
-[node name="Drift" type="Control" parent="."]
-layout_mode = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -202
-offset_top = -214
-offset_right = -130
-offset_bottom = -142
-script = ExtResource("2")
-icon = 8
 
 [node name="Racers" type="VBoxContainer" parent="."]
 offset_left = 16.0

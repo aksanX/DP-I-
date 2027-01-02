@@ -7,7 +7,6 @@ const TURN := PI * 1.5        # how far it goes around
 
 var kmh := 0.0
 var gear := "N"
-var boosting := false
 
 
 func _process(_delta: float) -> void:
@@ -32,7 +31,7 @@ func _draw() -> void:
 
 	# Coloured arc up to the speed, and the needle
 	var part := clampf(kmh / MAX_KMH, 0.0, 1.0)
-	var color := Color(0.25, 0.8, 1.0) if boosting else Color(1.0, 0.35, 0.2)
+	var color := Color(1.0, 0.35, 0.2)
 	if part > 0.005:
 		draw_arc(middle, r - 2.0, START, START + TURN * part, 64, color, 5.0, true)
 	var needle := Vector2.from_angle(START + TURN * part)

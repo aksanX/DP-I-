@@ -7,6 +7,8 @@ extends "res://scripts/race.gd"
 const City = preload("res://scripts/city/city_layout.gd")
 const FINISH_RADIUS := 1.5   # metres: closer than this to the finish line counts as crossing it
 
+var track: GDScript = City   # the street race (street_race.gd) uses another road here
+
 
 func _ready() -> void:
 	start_z = player.position.z
@@ -17,7 +19,7 @@ func _ready() -> void:
 	player.can_drive = false
 	small_label.text = ""
 	add_line_on_road(start_z - 2.6, 1)   # the start street goes along -Z, like the highway
-	add_finish(City.finish_point(), City.finish_direction())
+	add_finish(track.finish_point(), track.finish_direction())
 	show_numbers()
 
 
@@ -57,7 +59,7 @@ func check_finish() -> void:
 
 
 func distance_of(car: Node3D) -> float:
-	return City.route_length() - metres_left(car)
+	return track.route_length() - metres_left(car)
 
 
 # 1 = first. Counts the bots that finished already or are closer to the finish.

@@ -10,14 +10,20 @@ uniform sampler2D asphalt_rough : repeat_enable, filter_linear_mipmap_anisotropi
 uniform sampler2D patches : repeat_enable, filter_linear_mipmap;   // soft noise
 uniform float lane_width = 4.0;
 uniform float wetness : hint_range(0.0, 1.0) = 0.7;
+uniform bool follow_uv = false;        // true on the street with the wide bends: the lines follow the UV
 uniform bool markings = true;          // false on the crossings
+
+// Near a curved corner the edge line stops, because there the line follows the curve.
+// Metres without a line: x = left side at the end, y = right side at the end,
+// z = left side at the start, w = right side at the start
+instance uniform vec4 no_edge = vec4(0.0);
 
 varying vec3 place;   // position in the world, in metres: for the photo, so streets join without seams
 varying vec3 road;    // position on this street: x = across, z = along
 
 void vertex() {
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	road = VERTEX;
+	road = follow_uv ? vec3(UV.x, 0.0, UV.y) : VERTEX;
 }
 
 // 1 inside a line, 0 outside, with soft edges
@@ -49,6 +55,8 @@ void fragment() {
 
 		// Worn paint: two edge lines, and dashed lines between the lanes
 		float edge = line(abs(abs(road.x) - lane_width * 1.5 - 0.3), 0.08);
+		vec2 stop = road.x < 0.0 ? no_edge.xz : no_edge.yw;
+		if (!follow_uv) edge *= step(-100.0 + stop.x, road.z) * step(road.z, 100.0 - stop.y);
 		float dash = line(abs(abs(road.x) - lane_width * 0.5), 0.07) * step(fract(road.z / 12.0), 0.35);
 		float worn = smoothstep(0.25, 0.55, small * 0.6 + color.g * 1.6 + 0.12);
 		float paint = max(edge, dash) * worn * 0.8;

@@ -1,15 +1,16 @@
 extends "res://scripts/bot_car.gd"
 # Procheta's computer cars (bot_car.gd), racing through the city.
 # Their racing brain stays hers: the same styles (CALM, BLOCKER, WILD), the same plans to stay
-# close to the player, overtaking, lane changes and nitro. What changes:
+# close to the player, overtaking, lane changes and short bursts of speed. What changes:
 #   - they follow the race route through the streets, and brake before each corner
 #   - "in front" and "lane" are measured along the route instead of along -Z and x
 
 const City = preload("res://scripts/city/city_layout.gd")
-const CORNER_SPEED := 17.0      # metres per second through a 90 degree corner
+const CORNER_SPEED := 19.0      # metres per second through a corner
 const CORNER_BRAKING := 13.0    # how hard they brake for a corner
 const STEER_SPEED := 2.4        # radians per second
 
+var track: GDScript = City   # the street race (street_bot.gd) uses another road here
 var progress := 0.0   # metres along the route
 var my_side := 0.0    # metres right (+) or left (-) of the middle of the route
 
@@ -17,7 +18,7 @@ var my_side := 0.0    # metres right (+) or left (-) of the middle of the route
 func _physics_process(delta: float) -> void:
 	wait -= delta
 	time += delta
-	progress = City.route_progress(global_position, progress)
+	progress = track.route_progress(global_position, progress)
 	my_side = side_of(self)
 	var wanted := choose_speed() if can_drive else 0.0
 
@@ -36,16 +37,16 @@ func _physics_process(delta: float) -> void:
 			wanted = minf(wanted, car_ahead.speed + (gap - SAFE_DISTANCE) * 1.2)
 
 	wanted = clampf(wanted, 0.0, corner_limit())
-	speed = move_toward(speed, wanted, (Tools.engine_push(speed, top_speed) + nitro_time * 2.0 if wanted > speed else BRAKE_POWER) * delta)
+	speed = move_toward(speed, wanted, (Tools.engine_push(speed, top_speed) + burst_time * 2.0 if wanted > speed else BRAKE_POWER) * delta)
 	drive(delta)
 
 
 # As in bot_car.gd, but "in front" is measured along the route. After the finish it stops.
 func choose_speed() -> float:
-	var left := City.route_length() - progress
+	var left: float = track.route_length() - progress
 	if left < 0.0:
 		return 0.0
-	var honest := top_speed + sin(time * 0.55 + mood) * 1.5 + (7.0 if nitro_time > 0.0 else 0.0)
+	var honest := top_speed + sin(time * 0.55 + mood) * 1.5 + (3.0 if burst_time > 0.0 else 0.0)
 	if player == null or left < FINAL_PART:
 		return honest
 	var in_front := progress - progress_of(player)   # + means this bot is in front of the player
@@ -55,8 +56,8 @@ func choose_speed() -> float:
 
 # Slow enough to make the next corner: the closer it is, the slower
 func corner_limit() -> float:
-	var distance := City.distance_to_next_corner(progress)
-	return sqrt(CORNER_SPEED * CORNER_SPEED + 2.0 * CORNER_BRAKING * maxf(distance - 12.0, 0.0))
+	var distance: float = track.distance_to_next_corner(progress)
+	return sqrt(CORNER_SPEED * CORNER_SPEED + 2.0 * CORNER_BRAKING * maxf(distance - track.ROUTE_CURVE, 0.0))
 
 
 # Follows a point a little further along the route, in its own lane (pure pursuit)
@@ -65,7 +66,7 @@ func drive(delta: float) -> void:
 	if not in_lane and can_drive and speed > 8.0 and no_car_beside():
 		in_lane = true
 	var offset: float = Tools.LANES[lane] if in_lane else hold_x
-	var target := City.route_point(progress + 7.0 + absf(speed) * 0.35, offset)
+	var target: Vector3 = track.route_point(progress + 7.0 + absf(speed) * 0.35, offset)
 	var to_target := target - global_position
 	var grip := clampf(speed / 6.0, 0.0, 1.0)   # a parked car cannot turn
 	rotation.y = rotate_toward(rotation.y, atan2(-to_target.x, -to_target.z), STEER_SPEED * grip * delta)
@@ -89,12 +90,12 @@ func drive(delta: float) -> void:
 func progress_of(car: Node3D) -> float:
 	if "progress" in car:
 		return car.progress
-	return City.route_length() - City.remaining(car.global_position)
+	return track.route_length() - track.remaining(car.global_position)
 
 
 func side_of(car: Node3D) -> float:
 	var s := progress_of(car)
-	return (car.global_position - City.route_point(s)).dot(City.route_right(s))
+	return (car.global_position - track.route_point(s)).dot(track.route_right(s))
 
 
 # The same as bot_car.gd, along the route

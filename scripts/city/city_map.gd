@@ -106,7 +106,7 @@ func draw_clipped(from: Vector3, to: Vector3, color: Color, width: float, edge: 
 
 # A small checkered flag at the finish. When it is off the map, it waits at the edge to show the way.
 func draw_finish_flag(edge: float) -> void:
-	var spot := on_map(City.finish_point())
+	var spot := on_map(finish_place())
 	var away := spot - middle
 	if away.length() > edge - 8.0:
 		spot = middle + away.normalized() * (edge - 8.0)
@@ -116,6 +116,10 @@ func draw_finish_flag(edge: float) -> void:
 			if (x + y) % 2 == 0:
 				draw_rect(Rect2(spot - Vector2(7, 7) + Vector2(x, y) * 14.0 / 3.0, Vector2.ONE * 14.0 / 3.0), Color.WHITE)
 	draw_rect(Rect2(spot - Vector2(7, 7), Vector2(14, 14)), Color(1, 1, 1, 0.8), false, 1.0)
+
+
+func finish_place() -> Vector3:
+	return City.finish_point()
 
 
 # A small "N" on the edge that shows where north is
